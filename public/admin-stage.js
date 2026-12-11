@@ -236,12 +236,12 @@ function loanAudienceSelect(kind,id,pet,visitor){
 function adminMaterialRow(x){
   const available=stock(x);
   const presence=x.modo_estoque==="disponibilidade";
-  const status=available?"Disponível":presence?"Indisponível":"Sem estoque";
+  const status=available?"Disponível":"Sem estoque";
   const cat=(state.admin.categorias||[]).find(c=>Number(c.id)===Number(x.categoria_id));
   return '<div class="material-row material-edit-row" data-material-edit="'+Number(x.id)+'">'+thumb(x)+
     '<div class="material-name"><strong>'+esc(x.nome)+'</strong><small>'+esc(nameCategory(x.categoria_id))+(x.patrimonio?" · "+esc(x.patrimonio):"")+(Number(x.visivel_visitante)===0?' · Só PETianes':'')+'</small>'+
 
-    '<small class="mobile-meta" style="display:none">'+(presence?status:'Quantidade: '+x.quantidade+' · Em uso: '+x.em_uso+' · Disponível: '+available)+'</small>'+
+    '<small class="mobile-meta" style="display:none">'+(presence?(available?"Disponível":"Indisponível"):'Quantidade: '+x.quantidade+' · Em uso: '+x.em_uso+' · Disponível: '+available)+'</small>'+
     loanAudienceSelect("item",x.id,Number(x.permitir_petianos)===1,Number(x.permitir_visitantes)===1)+
     (Number(cat?.permitir_petianos)!==1||Number(cat?.permitir_visitantes)!==1?'<small class="loan-audience-hint">A liberação também depende da categoria</small>':'')+'</div>'+
     (presence?quantityCell("Quantidade","—")+quantityCell("Em uso","—","used")+quantityCell("Disponível","—","available"):quantityCell("Quantidade",Number(x.quantidade))+quantityCell("Em uso",Number(x.em_uso),"used")+quantityCell("Disponível",available,"available"))+
