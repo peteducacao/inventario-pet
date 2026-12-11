@@ -24,7 +24,8 @@ assert.match(accounts,/petAppInstallCard\(\)/);assert.match(accounts,/wirePetApp
 assert.match(final,/petAppInstallCard\(\)/);assert.match(final,/wirePetAppInstall\(\)/);
 assert.match(sw,/url\.pathname\.startsWith\("\/api\/"/);
 assert.match(sw,/STATIC_FILES\.includes\(url\.pathname\)/);
-assert.equal((final.match(/const status=free===0\?"Sem estoque":"Disponível";/g)||[]).length,2);
+assert.equal((final.match(/const status=free===0\?"Sem estoque":"Disponível";/g)||[]).length,1);
+assert.ok(final.includes('const status=free===0?(presence?"Indisponível":"Sem estoque"):"Disponível";'));
 assert.doesNotMatch(final,/used>free\?"Em uso"/);
 assert.match(final,/stock\(selected\)===0/);
 assert.match(final,/free===0\?"empty":""/);
