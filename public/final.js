@@ -177,7 +177,7 @@ function finalCard(original,siblings=[]){
   const used=showGroupTotals?siblings.reduce((n,v)=>n+(Number(v.em_uso)||0),0):Number(x.em_uso)||0;
   const free=showGroupTotals?siblings.reduce((n,v)=>n+stock(v),0):stock(x);
   const presence=showGroupTotals?siblings.some(v=>v.modo_estoque==="disponibilidade"):x.modo_estoque==="disponibilidade";
-  const status=free===0?(presence?"Indisponível":"Sem estoque"):"Disponível";
+  const status=free===0?"Sem estoque":"Disponível";
   const type=free===0?"empty":"";
   // A capa do vínculo é independente da foto de Arduino Uno/Nano etc.
   // Sem capa configurada o grupo fica intencionalmente sem foto, mesmo após escolher modelo.
@@ -205,7 +205,7 @@ function finalCard(original,siblings=[]){
     '<span class="status-dot '+type+'"><span aria-hidden="true">'+statusIcon+'</span> '+status+'</span></button>'+
     '<div class="catalog-body"><h3>'+esc(familyName||x.nome)+'</h3><span class="catalog-category">'+iconSvg("box",13)+' '+esc(category)+'</span>'+
     (asset&&!showGroupTotals?'<span class="catalog-asset" title="'+attr(asset)+'">'+asset+'</span>':"")+
-    (presence?'<div class="catalog-numbers catalog-numbers-presence"><div class="presence-measure" aria-hidden="true"><span>Disponível</span><strong>0</strong></div><div class="catalog-presence-label '+type+'"><span class="presence-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="'+(free>0?'m8 12 2.5 2.5L16 9':'m9 9 6 6m0-6-6 6')+'"/></svg><strong>'+status+'</strong></span></div></div>':
+    (presence?'<div class="catalog-numbers catalog-numbers-presence"><div class="presence-measure" aria-hidden="true"><span>Disponível</span><strong>0</strong></div><div class="catalog-presence-label '+type+'"><span class="presence-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="'+(free>0?'m8 12 2.5 2.5L16 9':'m9 9 6 6m0-6-6 6')+'"/></svg><strong>'+(free===0?"Indisponível":"Disponível")+'</strong></span></div></div>':
     '<div class="catalog-numbers"><div><span>Quantidade</span><strong>'+total+'</strong></div><div><span>Em uso</span><strong>'+used+'</strong></div><div><span>Disponível</span><strong>'+free+'</strong></div></div>')+
     action+'</div></article>';
 }

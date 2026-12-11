@@ -287,6 +287,13 @@ assert.match(visualCss,/\.catalog-presence-label\.empty \.presence-state\{color:
 assert.equal(stockPreview.querySelectorAll(".catalog-numbers > div:not([aria-hidden])").length,1);
 stockPreview.innerHTML=w.__finalCard({...one,grupo_variacoes:"",modo_estoque:"disponibilidade",quantidade:0});
 assert.equal(stockPreview.querySelector(".catalog-presence-label").textContent,"Indisponível");
+const presenceZeroBadge=stockPreview.querySelector(".status-dot");
+assert.match(presenceZeroBadge.textContent,/Sem estoque/);
+assert.ok(presenceZeroBadge.classList.contains("empty"));
+const quantityZeroPreview=d.createElement("div");
+quantityZeroPreview.innerHTML=w.__finalCard({...one,grupo_variacoes:"",modo_estoque:"quantidade",quantidade:0});
+assert.equal(presenceZeroBadge.textContent,quantityZeroPreview.querySelector(".status-dot").textContent,"Mesmo status para os dois modos sem saldo.");
+assert.equal(quantityZeroPreview.querySelector(".primary-button").disabled,true);
 assert.equal(stockPreview.querySelector(".primary-button").disabled,true);
 assert.match(visualCss,/catalog-numbers-presence>div\{grid-column:1\/-1;grid-row:1/);
 assert.equal(spoolCard.querySelectorAll(".filament-quantity").length,0,"Não renderizar os dois blocos cinza antigos.");
