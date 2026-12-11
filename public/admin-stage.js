@@ -251,12 +251,12 @@ function adminMaterialRow(x){
     '<button class="square-action danger" type="button" title="Excluir material" aria-label="Excluir material" data-item-delete="'+x.id+'">'+iconSvg("trash")+'</button></div></div>';
 }
 function wireMaterialActions(root){
-  $("[data-material-edit]",root).forEach(row=>row.onclick=event=>{
+  $$("[data-material-edit]",root).forEach(row=>row.onclick=event=>{
     if(event.target.closest("button,select,option,input,textarea,label,a,.material-actions,.loan-audience-control"))return;
     if(window.getSelection()?.toString())return;
     adminItemEditor(Number(row.dataset.materialEdit));
   });
-  $('[data-loan-audience="item"]',root).forEach(input=>input.onchange=async()=>{
+  $$('[data-loan-audience="item"]',root).forEach(input=>input.onchange=async()=>{
     const previous=(state.admin.componentes||[]).find(x=>Number(x.id)===Number(input.dataset.loanId));
     if(!previous)return;
     const original=audienceValue(Number(previous.permitir_petianos)===1,Number(previous.permitir_visitantes)===1);
