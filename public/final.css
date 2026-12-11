@@ -196,8 +196,8 @@ body:not(.admin-mode) .inventory-section .catalog-numbers{margin:10px 0 11px;bor
 body:not(.admin-mode) .inventory-section .catalog-numbers>div{gap:2px;border-right:1px solid #edf1f4}
 body:not(.admin-mode) .inventory-section .catalog-numbers span{font-size:9px;color:#5b7180;white-space:nowrap}
 body:not(.admin-mode) .inventory-section .catalog-numbers strong{font-size:16px;color:#1b3445;line-height:1.2}
-body:not(.admin-mode) .inventory-section .catalog-numbers>div:nth-child(2) strong{color:#2264ad}
-body:not(.admin-mode) .inventory-section .catalog-numbers>div:nth-child(3) strong{color:#cb4d51}
+body:not(.admin-mode) .inventory-section .catalog-numbers:not(.catalog-numbers-presence)>div:nth-child(2) strong{color:#2264ad}
+body:not(.admin-mode) .inventory-section .catalog-numbers:not(.catalog-numbers-presence)>div:nth-child(3) strong{color:#cb4d51}
 body:not(.admin-mode) .inventory-section .catalog-body .primary-button{min-height:39px;margin-top:auto;background:linear-gradient(140deg,#b8f1d2,#a2eecb);color:#164b3b;border-radius:9px;box-shadow:none;font-size:12px;padding:8px}
 body:not(.admin-mode) .inventory-section .catalog-body .primary-button svg{width:15px;height:15px}
 body:not(.admin-mode) .inventory-section .catalog-body .withdraw-button{background:linear-gradient(140deg,#168e92,#087379);color:#fff}
@@ -1080,9 +1080,11 @@ body:not(.admin-mode) .inventory-section .filament-public-card .catalog-numbers{
 .item-editor-essentials [hidden]{display:none!important}
 .inventory-section .catalog-numbers-presence>div{grid-column:1/-1;grid-row:1;border-right:0!important}
 .inventory-section .catalog-numbers-presence .presence-measure{visibility:hidden;pointer-events:none}
-body:not(.admin-mode) .inventory-section .catalog-numbers-presence .catalog-presence-label{display:flex;justify-content:center;align-items:center}
-body:not(.admin-mode) .inventory-section .catalog-numbers-presence .catalog-presence-label strong{color:#147b62}
-body:not(.admin-mode) .inventory-section .catalog-numbers-presence .catalog-presence-label.empty strong{color:#cb4d51}
+body:not(.admin-mode) .inventory-section .catalog-numbers-presence .catalog-presence-label{display:flex;justify-content:center;align-items:center;min-width:0;padding:2px 0}
+body:not(.admin-mode) .inventory-section .catalog-numbers-presence .presence-state{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto;max-width:100%;padding:4px 7px;border-radius:7px;background:#edf8f3;color:#14654f;box-sizing:border-box;white-space:nowrap;line-height:1.15}
+body:not(.admin-mode) .inventory-section .catalog-numbers-presence .presence-state svg{width:14px;height:14px;flex:0 0 14px}
+body:not(.admin-mode) .inventory-section .catalog-numbers-presence .presence-state strong{color:inherit;font-size:clamp(10px,3.1vw,13px);font-weight:750;line-height:1.15}
+body:not(.admin-mode) .inventory-section .catalog-numbers-presence .catalog-presence-label.empty .presence-state{color:#a43d43;background:#fdf0f0}
 .material-location{margin:16px 0 0;padding:14px 0 0;border-top:1px solid #e1e9ed;text-align:left;color:#294e60;overflow-wrap:anywhere}
 .material-location p{margin:5px 0 0;color:#425b68;white-space:pre-wrap}
 
