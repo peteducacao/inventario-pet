@@ -163,7 +163,7 @@ function build(isAdmin,alreadyAdmin=false,identityLoggedIn=true,returningFromAdm
     return {ok:status<400,status,json:async()=>body};
   };
   if(returningFromAdmin)w.sessionStorage.setItem("pet_check_identity_after_admin","1");
-  w.eval(scripts+"\nwindow.__pageButtons=pageButtons;window.__adminTestState=state;window.__publicTestUI=UI;window.__finalRender=finalRender;");
+  w.eval(scripts+"\nwindow.__pageButtons=pageButtons;window.__adminTestState=state;window.__publicTestUI=UI;window.__finalRender=finalRender;window.__finalCard=finalCard;window.__openPhoto=openPhoto;");
   const click=async(sel)=>{
     const el=d.querySelector(sel);
     assert.ok(el,"Controle ausente: "+sel);
@@ -272,10 +272,10 @@ assert.equal(spoolCard.querySelectorAll(".catalog-numbers>div").length,3,"Filame
 assert.deepEqual(Array.from(spoolCard.querySelectorAll(".catalog-numbers span"),span=>span.textContent),["Quantidade","Em uso","Disponível"]);
 assert.deepEqual(Array.from(ordinaryCard.querySelectorAll(".catalog-numbers span"),span=>span.textContent),["Quantidade","Em uso","Disponível"]);
 const stockPreview=d.createElement("div");
-stockPreview.innerHTML=w.finalCard({...one,grupo_variacoes:"",modo_estoque:"disponibilidade"});
+stockPreview.innerHTML=w.__finalCard({...one,grupo_variacoes:"",modo_estoque:"disponibilidade"});
 assert.equal(stockPreview.querySelector(".catalog-presence-label").textContent,"Disponível");
 assert.equal(stockPreview.querySelectorAll(".catalog-numbers > div:not([aria-hidden])").length,1);
-stockPreview.innerHTML=w.finalCard({...one,grupo_variacoes:"",modo_estoque:"disponibilidade",quantidade:0});
+stockPreview.innerHTML=w.__finalCard({...one,grupo_variacoes:"",modo_estoque:"disponibilidade",quantidade:0});
 assert.equal(stockPreview.querySelector(".catalog-presence-label").textContent,"Indisponível");
 assert.equal(stockPreview.querySelector(".primary-button").disabled,true);
 assert.match(visualCss,/catalog-numbers-presence>div\{grid-column:1\/-1;grid-row:1/);
