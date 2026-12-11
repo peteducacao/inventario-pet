@@ -205,8 +205,8 @@ function finalCard(original,siblings=[]){
     '<span class="status-dot '+type+'"><span aria-hidden="true">'+statusIcon+'</span> '+status+'</span></button>'+
     '<div class="catalog-body"><h3>'+esc(familyName||x.nome)+'</h3><span class="catalog-category">'+iconSvg("box",13)+' '+esc(category)+'</span>'+
     (asset&&!showGroupTotals?'<span class="catalog-asset" title="'+attr(asset)+'">'+asset+'</span>':"")+
-    (presence?'<div class="catalog-numbers catalog-numbers-presence"><div class="presence-measure" aria-hidden="true"><span>Disponível</span><strong>0</strong></div><div class="catalog-presence-label '+type+'"><span class="presence-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="'+(free>0?'m8 12 2.5 2.5L16 9':'m9 9 6 6m0-6-6 6')+'"/></svg><strong>'+(free===0?"Indisponível":"Disponível")+'</strong></span></div></div>':
-    '<div class="catalog-numbers"><div><span>Quantidade</span><strong>'+total+'</strong></div><div><span>Em uso</span><strong>'+used+'</strong></div><div><span>Disponível</span><strong>'+free+'</strong></div></div>')+
+    (presence&&free>0?'<div class="catalog-numbers catalog-numbers-presence"><div class="presence-measure" aria-hidden="true"><span>Disponível</span><strong>0</strong></div><div class="catalog-presence-label '+type+'"><span class="presence-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="'+(free>0?'m8 12 2.5 2.5L16 9':'m9 9 6 6m0-6-6 6')+'"/></svg><strong>'+(free===0?"Indisponível":"Disponível")+'</strong></span></div></div>':
+    '<div class="catalog-numbers"><div><span>Quantidade</span><strong>'+(presence?0:total)+'</strong></div><div><span>Em uso</span><strong>'+(presence?0:used)+'</strong></div><div><span>Disponível</span><strong>'+free+'</strong></div></div>')+
     action+'</div></article>';
 }
 function openVariantChoices(groupKey,startReservation=false){
