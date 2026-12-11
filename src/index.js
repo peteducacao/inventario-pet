@@ -70,6 +70,8 @@ function validateItem(data) {
   const x = {
     categoria_id: requireId(data.categoria_id),
     nome: str(data.nome, 140),
+    localizacao: str(data.localizacao, 200),
+    modo_estoque: data.modo_estoque === "disponibilidade" ? "disponibilidade" : "quantidade",
     imagem: str(data.imagem, 110000),
     patrimonio: str(data.patrimonio, 160),
     identificacao: str(data.identificacao, 120),
@@ -94,8 +96,8 @@ function validateItem(data) {
   if (x.imagem && !(/^\/img\/[a-zA-Z0-9_.-]+\.(svg|webp|jpg|jpeg|png)$/.test(x.imagem) || /^https:\/\//.test(x.imagem) || /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(x.imagem))) throw new Error("A imagem deve ser uma foto válida.");
   return x;
 }
-const fields = ["categoria_id","nome","imagem","patrimonio","identificacao","quantidade","em_uso","com_defeito","mostrar_quantidade","mostrar_em_uso","mostrar_defeito","descricao_defeito","observacoes","unidade","visivel_visitante","grupo_variacoes","permitir_emprestimos","permitir_petianos","permitir_visitantes"];
-const names = { categoria_id:"Categoria",nome:"Nome",imagem:"Fotografia",patrimonio:"Patrimônio",identificacao:"Identificação",quantidade:"Quantidade",em_uso:"Em uso",com_defeito:"Com defeito",mostrar_quantidade:"Exibição da quantidade",mostrar_em_uso:"Exibição de em uso",mostrar_defeito:"Exibição de defeitos",descricao_defeito:"Descrição dos defeitos",observacoes:"Observações",unidade:"Unidade",visivel_visitante:"Exibição para visitantes",grupo_variacoes:"Família de variações",permitir_emprestimos:"Empréstimos",permitir_petianos:"Retirada para PETianes",permitir_visitantes:"Retirada para visitantes" };
+const fields = ["categoria_id","nome","localizacao","modo_estoque","imagem","patrimonio","identificacao","quantidade","em_uso","com_defeito","mostrar_quantidade","mostrar_em_uso","mostrar_defeito","descricao_defeito","observacoes","unidade","visivel_visitante","grupo_variacoes","permitir_emprestimos","permitir_petianos","permitir_visitantes"];
+const names = { categoria_id:"Categoria",nome:"Nome",localizacao:"Localização na sala",modo_estoque:"Controle de estoque",imagem:"Fotografia",patrimonio:"Patrimônio",identificacao:"Identificação",quantidade:"Quantidade",em_uso:"Em uso",com_defeito:"Com defeito",mostrar_quantidade:"Exibição da quantidade",mostrar_em_uso:"Exibição de em uso",mostrar_defeito:"Exibição de defeitos",descricao_defeito:"Descrição dos defeitos",observacoes:"Observações",unidade:"Unidade",visivel_visitante:"Exibição para visitantes",grupo_variacoes:"Família de variações",permitir_emprestimos:"Empréstimos",permitir_petianos:"Retirada para PETianes",permitir_visitantes:"Retirada para visitantes" };
 function changes(before, after) {
   if (!before) return "Material cadastrado";
   const diffs = fields.filter(key => String(before[key] ?? "") !== String(after[key] ?? "")).map(key => key === "imagem" ? "Fotografia atualizada" : names[key] + ": " + str(before[key] ?? "—", 42) + " → " + str(after[key] ?? "—", 42));
@@ -115,7 +117,7 @@ async function catalog(db, isAdmin = false, member = false) {
   let cats = await results(db, "SELECT id,nome,ordem,visivel_visitante,arquivada,permitir_emprestimos,permitir_petianos,permitir_visitantes FROM categorias ORDER BY ordem,nome");
   // A API pública tem lista explícita de campos. Novas colunas privadas do D1
   // não podem ser expostas automaticamente por um SELECT *.
-  const publicFields="id,categoria_id,nome,imagem,patrimonio,identificacao,quantidade,em_uso,com_defeito,mostrar_quantidade,mostrar_em_uso,mostrar_defeito,descricao_defeito,observacoes,unidade,visivel_visitante,grupo_variacoes,permitir_emprestimos,permitir_petianos,permitir_visitantes,import_key,arquivado,ultima_alteracao";
+  const publicFields="id,categoria_id,nome,imagem,patrimonio,identificacao,quantidade,em_uso,com_defeito,mostrar_quantidade,mostrar_em_uso,mostrar_defeito,descricao_defeito,observacoes,unidade,visivel_visitante,grupo_variacoes,permitir_emprestimos,permitir_petianos,permitir_visitantes,import_key,arquivado,ultima_alteracao,modo_estoque"+(member?",localizacao":"");
   let items = await results(db, isAdmin ? "SELECT * FROM componentes ORDER BY nome COLLATE NOCASE" : "SELECT "+publicFields+" FROM componentes WHERE arquivado=0 ORDER BY nome COLLATE NOCASE");
   if(isAdmin)items=items.filter(item=>!isFilamentMirror(item));
   if (!isAdmin) {
@@ -516,6 +518,16 @@ async function processRequest(req, env, ctx) {
     if (!categoria) return bad("Categoria não encontrada.");
     const old = id ? await db.prepare("SELECT * FROM componentes WHERE id=?").bind(id).first() : null;
     if (id && !old) return bad("Material não encontrado.",404);
+    // Clientes antigos não apagam configurações novas ao editar.
+    if(old && body.localizacao === undefined)item.localizacao=old.localizacao||"";
+    if(old && body.modo_estoque === undefined)item.modo_estoque=old.modo_estoque||"quantidade";
+    if(item.modo_estoque==="disponibilidade" && body.disponibilidade!==undefined){
+      if(!["disponivel","indisponivel"].includes(body.disponibilidade))return bad("Informe a disponibilidade do material.");
+      item.em_uso=Number(old?.em_uso||0);
+      // Mantém o saldo anterior se a situação não mudou. Sem contagem, um saldo
+      // mínimo de uma unidade representa disponibilidade e preserva as regras de empréstimo.
+      item.quantidade=body.disponibilidade==="disponivel"?Math.max(Number(old?.quantidade||0),item.em_uso+1):item.em_uso;
+    }
     // Vínculos só podem ser alterados pela central própria, nunca pelo editor.
     item.grupo_variacoes=old?.grupo_variacoes||"";
     if(isFilamentMirror(old))return bad("Edite esta cor pela aba Filamentos.",409);

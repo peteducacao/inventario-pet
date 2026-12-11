@@ -176,7 +176,8 @@ function finalCard(original,siblings=[]){
   const total=showGroupTotals?siblings.reduce((n,v)=>n+(Number(v.quantidade)||0),0):Number(x.quantidade)||0;
   const used=showGroupTotals?siblings.reduce((n,v)=>n+(Number(v.em_uso)||0),0):Number(x.em_uso)||0;
   const free=showGroupTotals?siblings.reduce((n,v)=>n+stock(v),0):stock(x);
-  const status=free===0?"Sem estoque":"Disponível";
+  const presence=showGroupTotals?siblings.some(v=>v.modo_estoque==="disponibilidade"):x.modo_estoque==="disponibilidade";
+  const status=free===0?(presence?"Indisponível":"Sem estoque"):"Disponível";
   const type=free===0?"empty":"";
   // A capa do vínculo é independente da foto de Arduino Uno/Nano etc.
   // Sem capa configurada o grupo fica intencionalmente sem foto, mesmo após escolher modelo.
@@ -204,7 +205,8 @@ function finalCard(original,siblings=[]){
     '<span class="status-dot '+type+'"><span aria-hidden="true">'+statusIcon+'</span> '+status+'</span></button>'+
     '<div class="catalog-body"><h3>'+esc(familyName||x.nome)+'</h3><span class="catalog-category">'+iconSvg("box",13)+' '+esc(category)+'</span>'+
     (asset&&!showGroupTotals?'<span class="catalog-asset" title="'+attr(asset)+'">'+asset+'</span>':"")+
-    '<div class="catalog-numbers"><div><span>Quantidade</span><strong>'+total+'</strong></div><div><span>Em uso</span><strong>'+used+'</strong></div><div><span>Disponível</span><strong>'+free+'</strong></div></div>'+
+    (presence?'<div class="catalog-numbers catalog-numbers-presence"><div class="presence-measure" aria-hidden="true"><span>Disponível</span><strong>0</strong></div><div class="catalog-presence-label '+type+'"><strong>'+status+'</strong></div></div>':
+    '<div class="catalog-numbers"><div><span>Quantidade</span><strong>'+total+'</strong></div><div><span>Em uso</span><strong>'+used+'</strong></div><div><span>Disponível</span><strong>'+free+'</strong></div></div>')+
     action+'</div></article>';
 }
 function openVariantChoices(groupKey,startReservation=false){
@@ -218,7 +220,8 @@ function openVariantChoices(groupKey,startReservation=false){
     return '<button type="button" class="variant-picker-option" data-pick-variant="'+v.id+'" data-pick-group="'+attr(group)+'"'+(free===0?' disabled aria-disabled="true"':'')+'>'+
       '<span class="variant-picker-photo"><img src="'+attr(itemImage(v))+'" alt="" loading="lazy"></span>'+
       '<span class="variant-picker-details"><strong>'+esc(v.nome)+'</strong>'+
-      '<small>'+(free===0?"Sem estoque":free+" "+(free===1?"disponível":"disponíveis"))+' · '+quantity+' no total · '+used+' em uso</small></span>'+
+      '<small>'+(v.modo_estoque==="disponibilidade"?(free>0?"Disponível":"Indisponível"):(free===0?"Sem estoque":free+" "+(free===1?"disponível":"disponíveis"))+' · '+quantity+' no total · '+used+' em uso')+'</small>'+
+      (!startReservation&&identityIsMember()?'<small>Localização na sala: '+esc(v.localizacao||"Não informada")+'</small>':"")+'</span>'+
       '<span class="variant-picker-arrow" aria-hidden="true">›</span></button>';
   }).join("");
   openModal(title,"Escolha a variação. Cada modelo mantém seu próprio estoque e empréstimos.",

@@ -282,3 +282,10 @@ Compartilhe o repositório (não credenciais). Peça que leia **AGENTS.md → es
 ### Estoque sem defeitos (migração 0021)
 
 `migrations/0021_estoque_sem_defeitos.sql` baixa do total as unidades anteriormente marcadas com defeito, registra a conversão em `baixas_estoque` e zera o campo legado `com_defeito`, preservando unidades efetivamente em uso. O frontend mostra **Quantidade, Em uso e Disponível** e o servidor usa a mesma subtração, validando solicitações de reserva, aprovação e retirada direta. Ao devolver, `descartados` é opcional, limitado à quantidade retirada: reduz o total (também em `filamentos` quando for rolo) sem gerar estoque defeituoso. Backups antigos que continham `com_defeito` passam por conversão no restore. Na confirmação de recebimento pelo Admin, não se solicita número de descartes. Na interface, o antigo rótulo Tag virou **Cargo**, sem mudar a chave técnica `tag` nem os papéis da API.
+
+
+### Localização na sala e modalidade de estoque (0025)
+
+O editor de Materiais exibe **Localização na sala** (texto opcional de até 200 caracteres) acima de **Possui vínculo?**. A API de catálogo retorna `localizacao` somente para PETianes autenticados, e o Admin vê o campo na edição/detalhes. A localização aparece ao abrir a imagem ou a lista de variações; não modifica o card principal.
+
+`modo_estoque` aceita `quantidade` (padrão preservado para todos os cadastros existentes) ou `disponibilidade`. O segundo modo oculta os três indicadores e mostra Disponível/Indisponível centralizado na mesma área, sem alterar o botão de empréstimo. O saldo continua sendo quantidade menos em uso: quando há disponibilidade sem contagem, um saldo mínimo de uma unidade representa a existência do material; saldo existente é mantido se já disponível. Marcar Indisponível zera apenas o saldo livre, preservando unidades em uso, e a proteção contra reservas aprovadas continua ativa. Em grupos com algum integrante nesse modo, a área de estoque exibe o estado do grupo em vez de misturar contagens e presença. O backup JSON preserva ambos os campos; backups antigos recebem os padrões da migração. Filamentos mantêm o modo por quantidade.

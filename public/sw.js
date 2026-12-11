@@ -1,5 +1,5 @@
 // Apenas assets públicos. Nunca fazer cache de API, contas, páginas autenticadas ou sessões.
-const CACHE_NAME="inventario-pet-public-assets-v20261111";
+const CACHE_NAME="inventario-pet-public-assets-v20261211";
 const STATIC_FILES=["/favicon.svg","/styles.css","/final.css","/app.js",
  "/identity-ui.js","/pwa-install.js","/final.js","/component-art.js",
  "/site.webmanifest","/icons/inventory-192.png","/icons/inventory-512.png"];
