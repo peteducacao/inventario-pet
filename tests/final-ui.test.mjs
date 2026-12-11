@@ -280,6 +280,10 @@ assert.equal(locationPreview.querySelector(".material-location-empty").textConte
 const stockPreview=d.createElement("div");
 stockPreview.innerHTML=w.__finalCard({...one,grupo_variacoes:"",modo_estoque:"disponibilidade"});
 assert.equal(stockPreview.querySelector(".catalog-presence-label").textContent,"Disponível");
+assert.ok(stockPreview.querySelector(".presence-state svg"));
+assert.match(visualCss,/\.catalog-numbers:not\(\.catalog-numbers-presence\)>div:nth-child\(2\) strong\{color:#2264ad\}/,"Azul é exclusivo do indicador Em uso, nunca da disponibilidade.");
+assert.match(visualCss,/\.presence-state\{[^}]*color:#14654f/);
+assert.match(visualCss,/\.catalog-presence-label\.empty \.presence-state\{color:#a43d43/);
 assert.equal(stockPreview.querySelectorAll(".catalog-numbers > div:not([aria-hidden])").length,1);
 stockPreview.innerHTML=w.__finalCard({...one,grupo_variacoes:"",modo_estoque:"disponibilidade",quantidade:0});
 assert.equal(stockPreview.querySelector(".catalog-presence-label").textContent,"Indisponível");
