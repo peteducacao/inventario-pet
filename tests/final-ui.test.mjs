@@ -163,7 +163,7 @@ function build(isAdmin,alreadyAdmin=false,identityLoggedIn=true,returningFromAdm
     return {ok:status<400,status,json:async()=>body};
   };
   if(returningFromAdmin)w.sessionStorage.setItem("pet_check_identity_after_admin","1");
-  w.eval(scripts+"\nwindow.__pageButtons=pageButtons;window.__adminTestState=state;window.__publicTestUI=UI;window.__finalRender=finalRender;window.__finalCard=finalCard;window.__openPhoto=openPhoto;");
+  w.eval(scripts+"\nwindow.__pageButtons=pageButtons;window.__adminTestState=state;window.__publicTestUI=UI;window.__finalRender=finalRender;window.__finalCard=finalCard;window.__openPhoto=openPhoto;window.__materialLocationMarkup=materialLocationMarkup;");
   const click=async(sel)=>{
     const el=d.querySelector(sel);
     assert.ok(el,"Controle ausente: "+sel);
@@ -271,6 +271,12 @@ assert.ok(spoolCard?.querySelector(".status-dot"),"Filamento precisa ter o mesmo
 assert.equal(spoolCard.querySelectorAll(".catalog-numbers>div").length,3,"Filamento deve mostrar Quantidade, Em uso e Disponível na mesma linha.");
 assert.deepEqual(Array.from(spoolCard.querySelectorAll(".catalog-numbers span"),span=>span.textContent),["Quantidade","Em uso","Disponível"]);
 assert.deepEqual(Array.from(ordinaryCard.querySelectorAll(".catalog-numbers span"),span=>span.textContent),["Quantidade","Em uso","Disponível"]);
+const locationPreview=d.createElement("div");
+locationPreview.innerHTML=w.__materialLocationMarkup("Armário 02 — Prateleira 03");
+assert.ok(locationPreview.querySelector(".material-location-icon svg"));
+assert.equal(locationPreview.querySelector(".material-location-copy p").textContent,"Armário 02 — Prateleira 03");
+locationPreview.innerHTML=w.__materialLocationMarkup("");
+assert.equal(locationPreview.querySelector(".material-location-empty").textContent,"Localização não informada");
 const stockPreview=d.createElement("div");
 stockPreview.innerHTML=w.__finalCard({...one,grupo_variacoes:"",modo_estoque:"disponibilidade"});
 assert.equal(stockPreview.querySelector(".catalog-presence-label").textContent,"Disponível");
@@ -443,7 +449,9 @@ const countPanels=Array.from(ad.querySelectorAll(".admin-overview.three .admin-s
 const allRegistered=fullAdmin.componentes.filter(x=>!x.arquivado);
 const sumQuantity=allRegistered.reduce((total,x)=>total+Number(x.quantidade||0),0);
 assert.equal(Number(countPanels[0].querySelector("strong").textContent),sumQuantity,"Primeiro KPI deve contar unidades totais, não tipos de materiais.");
-assert.match(countPanels[0].textContent,new RegExp(allRegistered.length+" tipos de materiais"));
+assert.equal(countPanels[0].querySelector("small"),null,"Sem texto secundário que desequilibre os três indicadores.");
+assert.deepEqual(countPanels.map(el=>el.querySelector("span").textContent),["Quantidade total","Em uso","Disponíveis"]);
+assert.match(visualCss,/dashboard-stock-overview \.admin-stat\{[^}]*align-items:center/);
 assert.equal(Number(countPanels[1].querySelector("strong").textContent)+Number(countPanels[2].querySelector("strong").textContent),sumQuantity,
   "Quantidade = Em uso + Disponíveis: as três caixas precisam fechar a conta.");
 await adminClick('[data-admin-tab="reservas"]');
