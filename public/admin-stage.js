@@ -238,7 +238,7 @@ function adminMaterialRow(x){
   const presence=x.modo_estoque==="disponibilidade";
   const status=available?"Disponível":presence?"Indisponível":"Sem estoque";
   const cat=(state.admin.categorias||[]).find(c=>Number(c.id)===Number(x.categoria_id));
-  return '<div class="material-row">'+thumb(x)+
+  return '<div class="material-row material-edit-row" data-material-edit="'+Number(x.id)+'">'+thumb(x)+
     '<div class="material-name"><strong>'+esc(x.nome)+'</strong><small>'+esc(nameCategory(x.categoria_id))+(x.patrimonio?" · "+esc(x.patrimonio):"")+(Number(x.visivel_visitante)===0?' · Só PETianes':'')+'</small>'+
 
     '<small class="mobile-meta" style="display:none">'+(presence?status:'Quantidade: '+x.quantidade+' · Em uso: '+x.em_uso+' · Disponível: '+available)+'</small>'+
@@ -251,7 +251,12 @@ function adminMaterialRow(x){
     '<button class="square-action danger" type="button" title="Excluir material" aria-label="Excluir material" data-item-delete="'+x.id+'">'+iconSvg("trash")+'</button></div></div>';
 }
 function wireMaterialActions(root){
-  $$('[data-loan-audience="item"]',root).forEach(input=>input.onchange=async()=>{
+  $("[data-material-edit]",root).forEach(row=>row.onclick=event=>{
+    if(event.target.closest("button,select,option,input,textarea,label,a,.material-actions,.loan-audience-control"))return;
+    if(window.getSelection()?.toString())return;
+    adminItemEditor(Number(row.dataset.materialEdit));
+  });
+  $('[data-loan-audience="item"]',root).forEach(input=>input.onchange=async()=>{
     const previous=(state.admin.componentes||[]).find(x=>Number(x.id)===Number(input.dataset.loanId));
     if(!previous)return;
     const original=audienceValue(Number(previous.permitir_petianos)===1,Number(previous.permitir_visitantes)===1);
