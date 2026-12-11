@@ -491,6 +491,10 @@ function saveDownload(name,contents){
   const blob=new Blob([contents],{type:"application/json;charset=utf-8"}),a=document.createElement("a"),url=URL.createObjectURL(blob);
   a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+function materialLocationMarkup(location){
+  const value=String(location||"").trim();
+  return '<div class="material-location"><span class="material-location-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg></span><div class="material-location-copy"><strong>Localização na sala</strong><p'+(!value?' class="material-location-empty"':'')+'>'+esc(value||"Localização não informada")+'</p></div></div>';
+}
 function openPhoto(id){
   const x=byId(id);
   if(!x)return;
@@ -499,7 +503,7 @@ function openPhoto(id){
   const manual=/^data:image\//i.test(String(x.imagem||""));
   openModal(x.nome,manual?"Fotografia cadastrada do material.":"Ilustração de referência do componente.",
     '<div class="modal-main" style="text-align:center"><img class="photo-lightbox" alt="'+attr(x.nome)+'" src="'+attr(source)+'">'+
-    (state.identity?.tag==="petiano"&&!state.identity?.trocar_senha&&!state.identity?.precisa_criar_login?'<div class="material-location"><strong>Localização na sala</strong><p>'+esc(x.localizacao||"Localização não informada")+'</p></div>':"")+'</div>',{size:"wide"});
+    (state.identity?.tag==="petiano"&&!state.identity?.trocar_senha&&!state.identity?.precisa_criar_login?materialLocationMarkup(x.localizacao):"")+'</div>',{size:"wide"});
 }
 $("#search").oninput=e=>{state.query=e.target.value;render()};
 $("#category-filters").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;state.filter=b.dataset.category;render();});

@@ -152,7 +152,7 @@ function dashboardOpenEvent(log){
 function adminDashboard(root){
   const c=adminCounts();
   root.innerHTML='<section class="admin-panel"><h2>Visão geral</h2><p>Resumo do acervo e últimas movimentações.</p>'+
-    '<div class="admin-overview three" style="margin-top:15px"><div class="admin-stat"><strong>'+c.total+'</strong><span>Quantidade total</span><small>'+c.items+' tipos de materiais cadastrados</small></div>'+
+    '<div class="admin-overview three dashboard-stock-overview"><div class="admin-stat"><strong>'+c.total+'</strong><span>Quantidade total</span></div>'+
     '<div class="admin-stat"><strong>'+c.used+'</strong><span>Em uso</span></div>'+
     '<div class="admin-stat"><strong>'+c.available+'</strong><span>Disponíveis</span></div></div>'+
     '<div class="dashboard-changes-head"><h3>Últimas alterações</h3><button type="button" class="outline-button small-button" id="dashboard-log-all">Ver histórico</button></div>'+
@@ -434,7 +434,7 @@ function adminViewMaterial(id){
   openModal(x.nome,"",'<div class="modal-main"><div class="photo-editor">'+
     '<div class="photo-editor-preview">'+(image?'<img src="'+attr(image)+'" alt="'+attr(x.nome)+'">':"")+'</div>'+
     '<div><strong>'+esc(nameCategory(x.categoria_id))+'</strong><p>'+(x.patrimonio?'Patrimônio: '+esc(x.patrimonio):'Sem patrimônio')+'</p><p>'+(x.modo_estoque==="disponibilidade"?(stock(x)>0?"Disponível":"Indisponível"):x.quantidade+' total · '+x.em_uso+' em uso · '+stock(x)+' disponível')+'</p></div></div>'+
-    '<div class="material-location"><strong>Localização na sala</strong><p>'+esc(x.localizacao||"Localização não informada")+'</p></div>'+
+    materialLocationMarkup(x.localizacao)+
     (x.observacoes?'<p class="notice">'+esc(x.observacoes)+'</p>':"")+
 
     '<p style="font-size:11px;color:#7e91a2">Última alteração: '+niceDate(x.ultima_alteracao)+'</p>'+
