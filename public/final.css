@@ -1075,3 +1075,13 @@ body:not(.admin-mode) .inventory-section .filament-public-card .catalog-numbers{
 .pet-pwa-help[hidden]{display:none}
 .variant-picker-option:disabled{opacity:.55;cursor:not-allowed;background:#f6f7f8}
 .variant-picker-option:disabled .variant-picker-arrow{display:none}
+
+/* Localização e modalidade de estoque: preserva as medidas dos cards existentes. */
+.item-editor-essentials [hidden]{display:none!important}
+.inventory-section .catalog-numbers-presence>div{grid-column:1/-1;grid-row:1;border-right:0!important}
+.inventory-section .catalog-numbers-presence .presence-measure{visibility:hidden;pointer-events:none}
+body:not(.admin-mode) .inventory-section .catalog-numbers-presence .catalog-presence-label{display:flex;justify-content:center;align-items:center}
+body:not(.admin-mode) .inventory-section .catalog-numbers-presence .catalog-presence-label strong{color:#147b62}
+body:not(.admin-mode) .inventory-section .catalog-numbers-presence .catalog-presence-label.empty strong{color:#cb4d51}
+.material-location{margin:16px 0 0;padding:14px 0 0;border-top:1px solid #e1e9ed;text-align:left;color:#294e60;overflow-wrap:anywhere}
+.material-location p{margin:5px 0 0;color:#425b68;white-space:pre-wrap}

@@ -11,7 +11,7 @@ const migrations=[
   "0006_login_senha.sql","0007_inventario_oficial.sql","0008_notificacoes.sql",
   "0009_filamentos.sql","0010_historico_visibilidade.sql",
   "0011_conciliar_experimentos.sql","0012_linkar_variacoes_iniciais.sql",
-  "0013_gmail_queue.sql","0014_email_usuarios.sql"
+  "0013_gmail_queue.sql","0014_email_usuarios.sql","0025_localizacao_e_modo_estoque.sql"
 ];
 for(const name of migrations)sqlite.exec(readFileSync("migrations/"+name,"utf8"));
 // Simular cores já existentes ANTES da migração, que devem sobreviver inalteradas.

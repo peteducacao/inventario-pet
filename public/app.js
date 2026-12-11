@@ -248,12 +248,15 @@ function itemEditor(id){
     '<div class="item-editor-intro"><strong>Edição rápida</strong><span>Altere nome ou estoque e salve. Outras opções ficam recolhidas abaixo.</span></div>'+
     '<div class="field-grid">'+inputField("i-name","Nome do material *",x?.nome||"",{required:true})+
       selectField("i-category","Categoria",categories,x?.categoria_id||categories[0].value)+'</div>'+
+    inputField("i-location","Localização na sala",x?.localizacao||"",{max:200,placeholder:"Ex.: Armário 02 — Prateleira 03"})+
     '<div class="item-link-indicator"><strong>Possui vínculo?</strong> <span id="i-has-link">'+(family?'Sim':'Não')+'</span></div>'+
     '<section class="item-editor-essentials" aria-labelledby="item-editor-stock-title">'+
       '<h3 id="item-editor-stock-title">Estoque</h3>'+
-      '<div class="field-grid thirds">'+stepInput("i-quantity","Quantidade total",x?.quantidade||0)+
+      selectField("i-stock-mode","Controle de estoque",[{value:"quantidade",label:"Quantidade"},{value:"disponibilidade",label:"Disponibilidade"}],x?.modo_estoque||"quantidade")+
+      '<div id="i-stock-quantity" class="field-grid thirds">'+stepInput("i-quantity","Quantidade total",x?.quantidade||0)+
         stepInput("i-used","Em uso",x?.em_uso||0)+
         '<div class="field"><label for="i-available">Disponível (automático)</label><input id="i-available" type="number" readonly value="'+Math.max(0,Number(x?.quantidade||0)-Number(x?.em_uso||0))+'"></div></div>'+
+      '<div id="i-stock-presence" hidden>'+selectField("i-stock-status","Situação",[{value:"disponivel",label:"Disponível"},{value:"indisponivel",label:"Indisponível"}],available(x||{})>0?"disponivel":"indisponivel")+'</div>'+
     '</section>'+
     '<div class="field"><label for="i-loan-audience">Habilitar empréstimo para</label>'+
       '<select id="i-loan-audience">'+
@@ -311,6 +314,16 @@ function itemEditor(id){
   const updateAvailable=()=>{
     $("#i-available").value=Math.max(0,Number($("#i-quantity").value||0)-Number($("#i-used").value||0));
   };
+  const syncStockMode=()=>{
+    const presence=$("#i-stock-mode").value==="disponibilidade";
+    $("#i-stock-quantity").hidden=presence;
+    $("#i-stock-presence").hidden=!presence;
+    if(presence && $("#i-stock-mode").dataset.previous!=="disponibilidade"){
+      $("#i-stock-status").value=Number($("#i-available").value)>0?"disponivel":"indisponivel";
+    }
+    $("#i-stock-mode").dataset.previous=$("#i-stock-mode").value;
+  };
+  $("#i-stock-mode").onchange=syncStockMode;syncStockMode();
   $$(".step").forEach(b=>b.onclick=()=>{stepNumber(b.dataset.target,Number(b.dataset.delta));updateAvailable();});
   $("#i-quantity").oninput=updateAvailable;
   $("#i-used").oninput=updateAvailable;
@@ -318,7 +331,8 @@ function itemEditor(id){
   $("#item-form").onsubmit=async e=>{
     e.preventDefault();const submit=$("#i-save");submit.disabled=true;submit.textContent="Salvando…";
     const body={id:x?.id||null,responsavel:state.actor||"PETiane",categoria_id:Number($("#i-category").value),
-      nome:$("#i-name").value,identificacao:x?.identificacao||"",patrimonio:$("#i-patrimony").value,
+      nome:$("#i-name").value,localizacao:$("#i-location").value,modo_estoque:$("#i-stock-mode").value,
+      ...($("#i-stock-mode").value==="disponibilidade"?{disponibilidade:$("#i-stock-status").value}:{}),identificacao:x?.identificacao||"",patrimonio:$("#i-patrimony").value,
       imagem:image,quantidade:Number($("#i-quantity").value),em_uso:Number($("#i-used").value),
       com_defeito:0,mostrar_quantidade:true,mostrar_em_uso:true,mostrar_defeito:false,
       visivel_visitante:$("#i-public").checked,permitir_petianos:true,permitir_visitantes:$("#i-loan-audience").value==="visitantes",grupo_variacoes:family,
@@ -484,7 +498,8 @@ function openPhoto(id){
   if(!source){toast("Imagem indisponível para este material.",true);return;}
   const manual=/^data:image\//i.test(String(x.imagem||""));
   openModal(x.nome,manual?"Fotografia cadastrada do material.":"Ilustração de referência do componente.",
-    '<div class="modal-main" style="text-align:center"><img class="photo-lightbox" alt="'+attr(x.nome)+'" src="'+attr(source)+'"></div>',{size:"wide"});
+    '<div class="modal-main" style="text-align:center"><img class="photo-lightbox" alt="'+attr(x.nome)+'" src="'+attr(source)+'">'+
+    (state.identity?.tag==="petiano"&&!state.identity?.trocar_senha&&!state.identity?.precisa_criar_login?'<div class="material-location"><strong>Localização na sala</strong><p>'+esc(x.localizacao||"Localização não informada")+'</p></div>':"")+'</div>',{size:"wide"});
 }
 $("#search").oninput=e=>{state.query=e.target.value;render()};
 $("#category-filters").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;state.filter=b.dataset.category;render();});

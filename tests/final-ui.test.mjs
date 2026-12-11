@@ -163,7 +163,7 @@ function build(isAdmin,alreadyAdmin=false,identityLoggedIn=true,returningFromAdm
     return {ok:status<400,status,json:async()=>body};
   };
   if(returningFromAdmin)w.sessionStorage.setItem("pet_check_identity_after_admin","1");
-  w.eval(scripts+"\nwindow.__pageButtons=pageButtons;window.__adminTestState=state;window.__publicTestUI=UI;window.__finalRender=finalRender;");
+  w.eval(scripts+"\nwindow.__pageButtons=pageButtons;window.__adminTestState=state;window.__publicTestUI=UI;window.__finalRender=finalRender;window.__finalCard=finalCard;window.__openPhoto=openPhoto;");
   const click=async(sel)=>{
     const el=d.querySelector(sel);
     assert.ok(el,"Controle ausente: "+sel);
@@ -271,6 +271,14 @@ assert.ok(spoolCard?.querySelector(".status-dot"),"Filamento precisa ter o mesmo
 assert.equal(spoolCard.querySelectorAll(".catalog-numbers>div").length,3,"Filamento deve mostrar Quantidade, Em uso e Disponível na mesma linha.");
 assert.deepEqual(Array.from(spoolCard.querySelectorAll(".catalog-numbers span"),span=>span.textContent),["Quantidade","Em uso","Disponível"]);
 assert.deepEqual(Array.from(ordinaryCard.querySelectorAll(".catalog-numbers span"),span=>span.textContent),["Quantidade","Em uso","Disponível"]);
+const stockPreview=d.createElement("div");
+stockPreview.innerHTML=w.__finalCard({...one,grupo_variacoes:"",modo_estoque:"disponibilidade"});
+assert.equal(stockPreview.querySelector(".catalog-presence-label").textContent,"Disponível");
+assert.equal(stockPreview.querySelectorAll(".catalog-numbers > div:not([aria-hidden])").length,1);
+stockPreview.innerHTML=w.__finalCard({...one,grupo_variacoes:"",modo_estoque:"disponibilidade",quantidade:0});
+assert.equal(stockPreview.querySelector(".catalog-presence-label").textContent,"Indisponível");
+assert.equal(stockPreview.querySelector(".primary-button").disabled,true);
+assert.match(visualCss,/catalog-numbers-presence>div\{grid-column:1\/-1;grid-row:1/);
 assert.equal(spoolCard.querySelectorAll(".filament-quantity").length,0,"Não renderizar os dois blocos cinza antigos.");
 assert.equal(spoolCard.querySelector(".catalog-body")?.firstElementChild?.tagName,"H3","Filamentos devem começar pelo nome, como demais materiais.");
 assert.ok(spoolCard.querySelector(".filament-reel"),"Ilustração colorida da bobina deve continuar.");
@@ -709,6 +717,17 @@ assert.ok(ad.querySelector("#i-available"),"Disponível precisa aparecer calcula
 assert.equal(ad.querySelector("#i-broken"),null,"Não mostrar mais campo de defeitos.");
 assert.equal(ad.querySelectorAll("#i-loan-audience option").length,2,"Apenas PETianes e Visitantes.");
 assert.equal(ad.querySelector("#i-loan-audience").value,"visitantes");
+assert.equal(ad.querySelector("#i-available").value,"15");
+assert.ok(ad.querySelector("#i-location").compareDocumentPosition(ad.querySelector("#i-has-link")) & aw.Node.DOCUMENT_POSITION_FOLLOWING);
+const modeControl=ad.querySelector("#i-stock-mode");
+assert.equal(modeControl.value,"quantidade");
+modeControl.value="disponibilidade";modeControl.onchange();
+assert.equal(ad.querySelector("#i-stock-quantity").hidden,true);
+assert.equal(ad.querySelector("#i-stock-presence").hidden,false);
+assert.equal(ad.querySelector("#i-stock-status").value,"disponivel");
+modeControl.value="quantidade";modeControl.onchange();
+assert.equal(ad.querySelector("#i-stock-quantity").hidden,false);
+assert.equal(ad.querySelector("#i-stock-presence").hidden,true);
 assert.equal(ad.querySelector("#i-available").value,"15");
 assert.ok(ad.querySelector("#i-photo"));
 assert.equal(ad.querySelector("#i-variation-family"),null);

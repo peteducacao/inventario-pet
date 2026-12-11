@@ -16,7 +16,7 @@ for(const filename of [
   "0015_autorizacao_emprestimos.sql","0016_permissoes_por_perfil.sql",
   "0020_central_vinculos.sql","0021_estoque_sem_defeitos.sql",
   "0022_seguranca_contas_email_recuperacao.sql","0023_devolucoes_visitantes_pendentes.sql",
-  "0024_imagem_independente_vinculos.sql"
+  "0024_imagem_independente_vinculos.sql","0025_localizacao_e_modo_estoque.sql"
 ])sqlite.exec(readFileSync("migrations/"+filename,"utf8"));
 // Coluna futura simulando dado que nunca deve aparecer no catálogo público.
 sqlite.exec("ALTER TABLE componentes ADD COLUMN segredo_privado_admin TEXT DEFAULT 'SENTINELA_PRIVADA_NAO_EXIBIR'");

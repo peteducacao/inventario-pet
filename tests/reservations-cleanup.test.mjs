@@ -12,7 +12,7 @@ for(const name of [
   "0009_filamentos.sql","0010_historico_visibilidade.sql",
   "0013_gmail_queue.sql","0014_email_usuarios.sql",
   "0015_autorizacao_emprestimos.sql","0016_permissoes_por_perfil.sql",
-  "0017_reabrir_reservas_e_retiradas.sql"
+  "0017_reabrir_reservas_e_retiradas.sql","0025_localizacao_e_modo_estoque.sql"
 ])sqlite.exec(readFileSync("migrations/"+name,"utf8"));
 class Statement{
   constructor(sql){this.sql=sql;this.args=[];}
