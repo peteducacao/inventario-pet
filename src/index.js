@@ -1003,7 +1003,7 @@ export default {
       const inputs=new Set(["Identificador inválido.","Dados grandes demais.","Dados muito grandes.",
         "Os dados enviados são inválidos.","Use o formato JSON.",
         "Dados inválidos.","Informe o nome do material.","Confira as quantidades.",
-        "Em uso não pode ultrapassar a quantidade total.","A imagem deve ser uma foto válida."]);
+        "Em uso não pode ultrapassar a quantidade total.","A imagem deve ser uma foto válida.","O anexo da localização deve ser uma foto válida."]);
       if(inputs.has(msg))return secureResponse(bad(msg,400));
       return secureResponse(bad("Não foi possível concluir a operação. Tente novamente ou procure a administração.",500));
     }
