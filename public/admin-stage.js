@@ -734,14 +734,11 @@ async function adminUsers(root){
 }
 function userRow(x){
   const member=x.tag==="petiano";
-  const enabled=Number(x.notificar_email)!==0;
-  const mailIcon='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
   return '<div class="user-row"><span class="user-icon" aria-hidden="true">'+esc((x.nome||"P")[0].toUpperCase())+'</span>'+
     '<div class="user-info"><div class="user-name-line"><strong>'+esc(x.nome)+'</strong><span class="tag '+(member?"picked":"")+'">'+(member?"PETiano":"Visitante")+'</span></div>'+
     '<small class="user-meta">'+esc(x.login||"Sem login")+' <span aria-hidden="true">·</span> '+esc(x.id)+'</small>'+
     '<small class="user-email">'+esc(x.email||"E-mail pendente")+'</small></div>'+
     '<div class="user-actions"><button class="outline-button small-button" type="button" data-user-role="'+attr(x.id)+'" title="Alterar cargo">'+iconSvg("tag",16)+'<span>Cargo</span></button>'+
-    '<button class="outline-button small-button" type="button" data-user-mail="'+attr(x.id)+'" title="E-mails de empréstimos" aria-label="Configurar e-mails de empréstimos: '+(enabled?"permitidos":"desativados")+'">'+mailIcon+'<span>E-mails</span></button>'+
     '<button class="outline-button small-button" type="button" data-user-password="'+attr(x.id)+'" title="Redefinir senha">'+iconSvg("key",16)+'<span>Senha</span></button>'+
     '<button class="danger-button small-button" type="button" data-user-delete="'+attr(x.id)+'" title="Excluir usuário">'+iconSvg("trash",16)+'<span>Excluir</span></button></div></div>';
 }
@@ -777,15 +774,6 @@ function paintUsers(){
     (query?" na busca":"");
   $("#admin-users-pages").innerHTML=pageButtons(p,"users");
   $$("[data-user-role]",list).forEach(b=>b.onclick=()=>adminToggleTag(b.dataset.userRole));
-  $$("[data-user-mail]",list).forEach(b=>b.onclick=async()=>{
-    const u=users.find(x=>x.id===b.dataset.userMail);if(!u)return;
-    const enabled=Number(u.notificar_email)===0;
-    const current=enabled?"Desativados":"Permitidos";
-    const explanation=u.nome+" · E-mails de empréstimos: "+current+". Esta preferência controla lembretes e cobranças de devolução. A configuração geral do cargo também precisa permitir o envio. Alertas de segurança da conta não são afetados.";
-    if(!await niceModalConfirm("E-mails de empréstimos",explanation,enabled?"Permitir e-mails":"Desativar e-mails"))return;
-    try{await api("/api/admin/users","POST",{id:u.id,tag:u.tag,ativo:Number(u.ativo)===1,notificar_email:enabled});await adminUsers($("#admin-content"));toast("Preferência individual atualizada.");}
-    catch(e){toast(e.message,true);}
-  });
   $$("[data-user-password]",list).forEach(b=>b.onclick=()=>{
     const u=users.find(x=>x.id===b.dataset.userPassword);if(u)adminResetPasswordModal(u);
   });

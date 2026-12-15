@@ -79,6 +79,17 @@ assert.equal(loginA.status,200,JSON.stringify(loginA.body));
 assert.equal(loginA.body.usuario.login,"sergio01");
 const loginB=await post("/api/identity/login",{login:"sergio02",senha:senhaB});
 assert.equal(loginB.status,200);
+assert.equal(loginB.body.usuario.notificar_email,true);
+assert.equal((await post("/api/identity/notifications",{notificar_email:false})).status,401);
+assert.equal((await post("/api/identity/notifications",{notificar_email:"false"},loginB.cookie)).status,400);
+assert.equal((await post("/api/identity/notifications",{notificar_email:false,id:a.body.usuario.id},loginB.cookie)).status,400);
+assert.equal((await post("/api/identity/notifications",{notificar_email:false},loginB.cookie)).body.notificar_email,false);
+assert.equal((await call("/api/identity/me","GET",null,loginB.cookie)).body.usuario.notificar_email,false);
+assert.equal((await call("/api/identity/me","GET",null,loginA.cookie)).body.usuario.notificar_email,true);
+assert.equal((await post("/api/admin/users",{id:b.body.usuario.id,tag:"visitante",notificar_email:true},"",true)).status,403);
+assert.equal((await call("/api/identity/me","GET",null,loginB.cookie)).body.usuario.notificar_email,false);
+assert.equal((await post("/api/identity/notifications",{notificar_email:true},loginB.cookie)).body.notificar_email,true);
+assert.equal((await post("/api/identity/notifications",{notificar_email:false},loginB.cookie)).status,200);
 
 assert.equal((await post("/api/admin/users",{id:a.body.usuario.id,tag:"petiano"})).status,401);
 const grant=await post("/api/admin/users",{id:a.body.usuario.id,tag:"petiano"},"",true);

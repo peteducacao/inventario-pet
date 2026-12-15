@@ -220,11 +220,35 @@ async function refreshIdentityFromServer(){
     const response=await api("/api/identity/me");
     if(!response.usuario){setIdentity(null);return;}
     const current=state.identity,next=response.usuario;
-    if(["tag","ativo","nome","email","login","trocar_senha","precisa_criar_login"].some(key=>current[key]!==next[key])){
+    if(["tag","ativo","nome","email","login","trocar_senha","precisa_criar_login","notificar_email"].some(key=>current[key]!==next[key])){
       setIdentity(next);
       if(state.modal==="Minha conta"||state.modal==="Meu perfil")identityProfileModal();
     }
   }catch(error){console.warn("Atualização da conta:",error.message);}
+}
+function identityNotificationSettings(){
+  const u=state.identity;
+  if(!u)return identityLoginModal();
+  if(u.precisa_criar_login||u.trocar_senha)return identityProfileModal();
+  openModal("Notificações","",'<div class="modal-main profile-notifications">'+
+    '<p class="profile-notification-intro">Escolha quais avisos deseja receber na sua conta.</p>'+
+    '<label class="settings-toggle profile-notification-toggle"><span class="settings-toggle-label"><strong>E-mails de empréstimos</strong><small>Lembretes de prazo, devolução e cobranças de materiais.</small></span>'+
+    '<input id="identity-notification-email" type="checkbox" role="switch" aria-label="Receber e-mails de empréstimos" '+(u.notificar_email!==false?'checked':'')+'><span class="settings-switch" aria-hidden="true"></span></label>'+
+    '<p class="profile-notification-note">Os envios seguem as regras gerais de empréstimos do inventário. Avisos de segurança e notificações importantes no aplicativo continuam disponíveis.</p>'+
+    '<div id="identity-notification-status" class="profile-notification-status" role="status" aria-live="polite"></div>'+
+    '<button type="button" class="outline-button profile-notification-back" id="identity-notification-back">Voltar ao perfil</button></div>');
+  const control=$("#identity-notification-email"),status=$("#identity-notification-status");
+  $("#identity-notification-back").onclick=identityProfileModal;
+  control.onchange=async()=>{
+    const selected=control.checked,previous=u.notificar_email!==false;
+    control.disabled=true;status.textContent="Salvando…";
+    try{
+      const result=await api("/api/identity/notifications","POST",{notificar_email:selected});
+      if(state.identity?.id===u.id){state.identity.notificar_email=result.notificar_email;u.notificar_email=result.notificar_email;}
+      control.checked=result.notificar_email;status.textContent="Preferência salva.";
+    }catch(e){control.checked=previous;status.textContent="Não foi possível salvar.";toast(e.message,true);}
+    finally{control.disabled=false;}
+  };
 }
 function identityProfileModal(){
   const u=state.identity;if(!u)return identityLoginModal();
@@ -241,6 +265,7 @@ function identityProfileModal(){
     '<button type="button" class="outline-button" id="identity-my-items">Meus empréstimos e devoluções</button>'+
     '<button type="button" class="outline-button" id="identity-email-edit">Alterar meu e-mail</button>'+
     '<button type="button" class="outline-button" id="identity-rename">Alterar meu nome</button>'+
+    '<button type="button" class="outline-button" id="identity-notification-settings">Notificações</button>'+
     '<button type="button" class="outline-button" id="identity-change-password">Alterar minha senha</button>'+(typeof petAppInstallCard==="function"?petAppInstallCard():"")+
     '<button type="button" class="danger-button" id="identity-logout">Sair deste dispositivo</button>'+ 
     '<div class="identity-delete-zone"><span>Deseja encerrar seu cadastro?</span><button type="button" class="outline-button" id="identity-delete-account">Excluir minha conta</button></div></div></div>';
@@ -250,6 +275,7 @@ function identityProfileModal(){
   if(member)$("#identity-open-withdraw").onclick=()=>memberWithdrawModal();
   $("#identity-my-items").onclick=()=>openMyLoans();
   $("#identity-change-password").onclick=()=>identityChangePasswordModal(false);
+  $("#identity-notification-settings").onclick=identityNotificationSettings;
   $("#identity-rename").onclick=identityRenameModal;
   $("#identity-email-edit").onclick=()=>identityEmailModal();
   $("#identity-logout").onclick=()=>{if(confirm("Deseja sair deste dispositivo?"))identityLogout();};

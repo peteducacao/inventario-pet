@@ -14,7 +14,7 @@ async function identityAudit(db,action,type,id,description,actor="Admin"){
 const clean = (v,max=120)=>String(v??"").trim().slice(0,max);
 const sha256 = async value => [...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))].map(x=>x.toString(16).padStart(2,"0")).join("");
 const randomHex = size => [...crypto.getRandomValues(new Uint8Array(size))].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
-const publicUser = u => ({id:u.public_id,nome:u.nome,email:u.email||"",tag:u.papel,criado_em:u.criado_em,ativo:u.ativo===1,login:u.login||null,precisa_criar_login:!u.login,trocar_senha:!!u.must_change_password});
+const publicUser = u => ({id:u.public_id,nome:u.nome,email:u.email||"",tag:u.papel,criado_em:u.criado_em,ativo:u.ativo===1,login:u.login||null,precisa_criar_login:!u.login,trocar_senha:!!u.must_change_password,notificar_email:Number(u.notificar_email)!==0});
 const expiry = () => new Date(Date.now()+30*86400000).toISOString();
 const authCookie = "__Host_pet_identity";
 const cookieValue = req => (req.headers.get("cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith(authCookie+"="))?.slice(authCookie.length+1)||"";
@@ -38,7 +38,7 @@ const rows = async(db,sql,args=[]) => (await db.prepare(sql).bind(...args).all()
 async function loggedIn(req,db){
   const token=cookieValue(req);
   if(!/^[0-9a-f-]{60,90}$/.test(token))return null;
-  const user=await db.prepare("SELECT u.id,u.public_id,u.nome,u.papel,u.ativo,u.criado_em,u.ultimo_acesso,u.email,u.login,u.password_hash,u.password_salt,u.password_iterations,u.must_change_password FROM usuario_sessoes s JOIN usuarios u ON u.id=s.usuario_id WHERE s.hash=? AND s.expira_em>? AND u.ativo=1").bind(await sha256(token),now()).first();
+  const user=await db.prepare("SELECT u.id,u.public_id,u.nome,u.papel,u.ativo,u.criado_em,u.ultimo_acesso,u.email,u.login,u.password_hash,u.password_salt,u.password_iterations,u.must_change_password,u.notificar_email FROM usuario_sessoes s JOIN usuarios u ON u.id=s.usuario_id WHERE s.hash=? AND s.expira_em>? AND u.ativo=1").bind(await sha256(token),now()).first();
   return user||null;
 }
 async function addSession(db,id){
@@ -323,6 +323,14 @@ async function memberReturn(req,env,user){
   await identityAudit(env.DB,"Devolução pelo titular","material",r.componente_id,"Reserva #"+id+" · "+r.quantidade+" unidade(s)"+(discarded?" · "+discarded+" descartada(s)":""),actor);
   return respond({ok:true});
 }
+async function updateNotificationPreferences(req,env,user){
+  if(!user)return error("Entre na sua conta para configurar notificações.",401);
+  if(!user.login||user.must_change_password)return error("Finalize o acesso à sua conta.",403);
+  const b=await bodyJson(req,1000);
+  if(typeof b.notificar_email!=="boolean"||Object.keys(b).some(k=>k!=="notificar_email"))return error("Informe somente a preferência de notificações.");
+  await env.DB.prepare("UPDATE usuarios SET notificar_email=?,atualizado_em=? WHERE id=?").bind(b.notificar_email?1:0,now(),user.id).run();
+  return respond({ok:true,notificar_email:b.notificar_email});
+}
 async function adminUpdate(req,env){
   const b=await bodyJson(req,3000);
   const id=clean(b.id,30).toUpperCase(),tag=clean(b.tag,20).toLowerCase();
@@ -331,8 +339,8 @@ async function adminUpdate(req,env){
   const active=b.ativo===false?0:1;
   const user=await env.DB.prepare("SELECT id FROM usuarios WHERE public_id=?").bind(id).first();
   if(!user)return error("Usuário não encontrado.",404);
-  const notify=typeof b.notificar_email==="boolean"?(b.notificar_email?1:0):null;
-  await env.DB.prepare("UPDATE usuarios SET papel=?,ativo=?,notificar_email=COALESCE(?,notificar_email),atualizado_em=? WHERE id=?").bind(tag,active,notify,now(),user.id).run();
+  if(Object.hasOwn(b,"notificar_email"))return error("A preferência de notificações pertence ao titular da conta.",403);
+  await env.DB.prepare("UPDATE usuarios SET papel=?,ativo=?,atualizado_em=? WHERE id=?").bind(tag,active,now(),user.id).run();
   if(!active)await env.DB.prepare("DELETE FROM usuario_sessoes WHERE usuario_id=?").bind(user.id).run();
   await identityAudit(env.DB,"Alterou acesso","usuario",user.id,id+" · "+tag+" · "+(active?"Ativo":"Bloqueado"));
   return respond({ok:true});
@@ -418,6 +426,10 @@ export async function identityAPI(req,env,adminAuth,ctx){
   if(path==="/api/identity/password"&&method==="POST")return changePassword(req,env,ctx);
   if(path==="/api/identity/recover"&&method==="POST")return requestPasswordRecovery(req,env,ctx);
   if(path==="/api/identity/reset-by-email"&&method==="POST")return completePasswordRecovery(req,env,ctx);
+  if(path==="/api/identity/notifications"){
+    if(method!=="POST")return error("Método não permitido.",405);
+    return updateNotificationPreferences(req,env,await loggedIn(req,db));
+  }
   if(path==="/api/identity/email"&&method==="POST")return updateEmail(req,env,await loggedIn(req,db));
   if(path==="/api/identity/recovery-code")return error("Código antigo desativado. Utilize recuperação por e-mail.",410);
   if(path==="/api/identity/me"&&method==="GET"){

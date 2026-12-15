@@ -86,9 +86,23 @@ try{
     return {left:r.left,right:r.right,height:r.height,overflow:row.scrollWidth-row.clientWidth,buttons};
   }));
   assert.equal(m.length,2);
-  for(const row of m){assert.ok(row.overflow<=1,JSON.stringify({width,row}));assert.equal(row.buttons.length,4);for(const b of row.buttons){assert.ok(b.x>=row.left&&b.right<=row.right+1&&b.overflow<=1,JSON.stringify({width,row}));assert.ok(Math.abs(b.y-row.buttons[0].y)<=1);assert.ok(Math.abs(b.height-row.buttons[0].height)<=1);}}
+  for(const row of m){assert.ok(row.overflow<=1,JSON.stringify({width,row}));assert.equal(row.buttons.length,3);for(const b of row.buttons){assert.ok(b.x>=row.left&&b.right<=row.right+1&&b.overflow<=1,JSON.stringify({width,row}));assert.ok(Math.abs(b.y-row.buttons[0].y)<=1);assert.ok(Math.abs(b.height-row.buttons[0].height)<=1);}}
   await page.screenshot({path:"editor-screenshots/users-"+width+"x"+height+".png"});
   console.log("USERS OK",width+"x"+height,"altura card:",m[0].height,"ações:",m[0].buttons.map(b=>b.width).join("/"));
   await page.close();
  }
 }finally{await usersBrowser.close();}
+
+const profileBrowser=await chromium.launch({executablePath:process.env.CHROME_PATH||"/usr/bin/google-chrome",headless:true,args:["--no-sandbox"]});
+try{
+ const html=readFileSync("editor-screenshots/profile-notifications.html","utf8");
+ for(const [width,height] of [[320,720],[384,853],[1366,768]]){
+  const page=await profileBrowser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion:"reduce"});
+  await page.route("**/*",route=>route.abort());await page.setContent(html);
+  const m=await page.locator(".profile-notifications").evaluate(el=>({width:el.clientWidth,overflow:el.scrollWidth-el.clientWidth,switch:!!el.querySelector('[role="switch"]')}));
+  assert.ok(m.overflow<=1&&m.switch,JSON.stringify(m));
+  await page.screenshot({path:"editor-screenshots/profile-notifications-"+width+"x"+height+".png"});
+  console.log("PROFILE NOTIFICATIONS OK",width+"x"+height);
+  await page.close();
+ }
+}finally{await profileBrowser.close();}

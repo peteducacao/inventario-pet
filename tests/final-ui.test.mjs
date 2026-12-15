@@ -68,6 +68,7 @@ function build(isAdmin,alreadyAdmin=false,identityLoggedIn=true,returningFromAdm
     if(path==="/api/catalog")body=visitorCatalog;
     else if(path==="/api/filaments")body={ok:true,filamentos:[colors[0]]};
     else if(path==="/api/identity/me")body={ok:true,usuario:identityLoggedIn?profile:null};
+    else if(path==="/api/identity/notifications"){const b=JSON.parse(init.body);profile={...profile,notificar_email:b.notificar_email};body={ok:true,notificar_email:profile.notificar_email};}
     else if(path==="/api/identity/login"){identityLoggedIn=true;body={ok:true,usuario:profile};}
     else if(path==="/api/notifications"){noticeRequestCount++;body={notificacoes:pendingNotices,nao_lidas:pendingNotices.filter(x=>!x.lida_em).length};}
     else if(path==="/api/admin/reservation"){adminReservationRequests.push(JSON.parse(init.body||"{}"));body={ok:true,notificacao_registrada:true};}
@@ -438,6 +439,28 @@ await wait(140);
 assert.match(ld.querySelector("#modal-root").textContent,/PETiano/,"O cargo deve ser sincronizado ao retornar à guia.");
 assert.equal(ld.querySelector("#v2-refresh-role"),null);
 assert.ok(ld.querySelector("#v2-delete-account"),"A tela Minha conta atual deve mostrar Excluir minha conta.");
+await realLogin.click("#v2-notification-settings");
+assert.ok(ld.querySelector("#identity-notification-email").checked);
+await realLogin.click("#identity-notification-email");
+await wait(80);
+assert.equal(ld.querySelector("#identity-notification-email").checked,false);
+assert.match(ld.querySelector("#identity-notification-status").textContent,/Preferência salva/);
+await realLogin.click("#identity-notification-back");
+await realLogin.click("#v2-notification-settings");
+assert.equal(ld.querySelector("#identity-notification-email").checked,false,"Preferência precisa persistir no perfil.");
+await realLogin.click("#identity-notification-email");
+await wait(80);
+assert.equal(ld.querySelector("#identity-notification-email").checked,true);
+if(process.env.PET_EDITOR_SNAPSHOT){
+  const copy=ld.documentElement.cloneNode(true);
+  copy.querySelectorAll("script,link[rel=stylesheet],link[rel=manifest]").forEach(el=>el.remove());
+  const style=ld.createElement("style");style.textContent=readFileSync("public/styles.css","utf8")+"\n"+visualCss;copy.querySelector("head").append(style);
+  copy.querySelector("#toast")?.classList.remove("visible");
+  copy.querySelector("#identity-notification-status").textContent="";
+  mkdirSync("editor-screenshots",{recursive:true});
+  writeFileSync("editor-screenshots/profile-notifications.html","<!doctype html>"+copy.outerHTML);
+}
+await realLogin.click("#identity-notification-back");
 await realLogin.click("#v2-delete-account");
 assert.equal(ld.querySelector("#identity-delete-form")!==null,true,"Botão precisa abrir confirmação da exclusão.");
 assert.ok(ld.querySelector("#identity-delete-password"),"Confirmação deve exigir senha atual.");
@@ -522,7 +545,7 @@ assert.match(ad.querySelector("#admin-log-list").textContent,/Quantidade alterad
 assert.equal(ad.querySelector("#admin-log-retention option[value='1']").textContent,"24 horas");
 await adminClick('[data-admin-tab="usuarios"]');
 await wait(80);
-assert.equal(ad.querySelectorAll("#admin-users-list [data-user-mail]").length,2,"Todos os botões individuais de avisos precisam existir.");
+assert.equal(ad.querySelectorAll("#admin-users-list [data-user-mail]").length,0,"Preferências pertencem ao perfil pessoal.");
 assert.equal(ad.querySelectorAll("#admin-users-list [data-user-password]").length,2,"Redefinição de senha deve funcionar com vários usuários.");
 assert.doesNotMatch(ad.querySelector("#admin-users-list").textContent,/forEach is not a function/,"A lista de usuários não pode quebrar ao renderizar.");
 assert.equal(ad.querySelector('[data-users-count="todos"]').textContent,"2","Total geral de contas deve ser contabilizado.");
@@ -543,9 +566,7 @@ assert.equal(ad.querySelector('[data-users-count="todos"]').textContent,"2","Fil
 await adminClick('[data-users-view="todos"]');
 assert.equal(ad.querySelectorAll("#admin-users-list .user-row").length,2,"Filtro Todos deve recuperar todas as contas.");
 assert.equal(ad.querySelectorAll("#admin-users-list .user-actions").length,2,"Ações devem permanecer em cada conta.");
-assert.equal(ad.querySelectorAll(".user-row .user-actions button").length,8);
-assert.equal(ad.querySelector("[data-user-mail] span").textContent,"E-mails");
-assert.equal(ad.querySelectorAll("[data-user-mail] svg").length,2);
+assert.equal(ad.querySelectorAll(".user-row .user-actions button").length,6);
 assert.doesNotMatch(ad.querySelector("#admin-users-list").textContent,/Avisos permitidos|Avisos desligados/);
 if(process.env.PET_EDITOR_SNAPSHOT){
   const copy=ad.documentElement.cloneNode(true);
@@ -560,11 +581,7 @@ if(process.env.PET_EDITOR_SNAPSHOT){
   mkdirSync("editor-screenshots",{recursive:true});
   writeFileSync("editor-screenshots/users.html","<!doctype html>"+copy.outerHTML);
 }
-await adminClick('[data-user-mail="PET-ABCDEFAABBCC"]');
-assert.match(ad.querySelector("#modal-root").textContent,/E-mails de empréstimos/);
-assert.match(ad.querySelector("#modal-root").textContent,/Alertas de segurança da conta não são afetados/);
-assert.equal(ad.querySelector("#v2-confirm").textContent,"Permitir e-mails");
-await adminClick("#v2-cancel");
+
 await adminClick('[data-admin-tab="configuracoes"]');
 await wait(100);
 assert.equal(ad.querySelectorAll("#admin-settings-form .settings-toggle").length,4,"Checkboxes grandes devem dar lugar a quatro switches compactos.");
