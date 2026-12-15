@@ -170,6 +170,9 @@ assert.equal((await call("/api/admin/log","GET",null,admin)).body.total,0);
 const addCat=await postAdmin("/api/admin/category",{acao:"criar",nome:"Categoria de teste para exclusão",visivel_visitante:true});
 assert.equal(addCat.status,200);
 const catId=db.prepare("SELECT id FROM categorias WHERE nome=?").get("Categoria de teste para exclusão").id;
+assert.equal((await call("/api/admin/category")).status,401,"Lista administrativa deve exigir autenticação.");
+assert.ok((await call("/api/admin/category","GET",null,admin)).body.categorias.some(c=>c.id===catId&&Number(c.arquivada)===0),"Categoria vazia recém-criada deve estar disponível no seletor.");
+assert.equal(db.prepare("SELECT COUNT(*) AS n FROM componentes WHERE categoria_id=?").get(catId).n,0);
 const addItem=await postAdmin("/api/admin/item",{categoria_id:catId,nome:"Componente descartável de teste",
  imagem:"",patrimonio:"",identificacao:"",quantidade:3,em_uso:0,com_defeito:0,
  mostrar_quantidade:true,mostrar_em_uso:true,mostrar_defeito:true,visivel_visitante:true,grupo_variacoes:"",unidade:"unidades"});

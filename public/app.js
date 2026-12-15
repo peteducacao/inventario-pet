@@ -33,7 +33,7 @@ function toast(message,error=false) {
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("visible"),3600);
 }
 async function api(path, method="GET", body) {
-  const init={method,credentials:"same-origin",headers:{}};
+  const init={method,credentials:"same-origin",headers:{},...(method==="GET"?{cache:"no-store"}:{})};
   if(body!==undefined){init.headers["content-type"]="application/json";init.body=JSON.stringify(body);}
   let result;
   try { result=await fetch(path,init); } catch { throw Error("Falha de conexão com o servidor."); }
@@ -241,7 +241,7 @@ function stepInput(id,label,value){
 function itemEditorChevron(){return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';}
 function itemEditor(id){
   const x=state.admin.componentes.find(i=>i.id===id);
-  const categories=state.admin.categorias.filter(c=>!c.arquivada).map(c=>({value:c.id,label:c.nome}));
+  const categories=(state.admin.categorias||[]).filter(c=>Number(c.arquivada)!==1).map(c=>({value:c.id,label:c.nome}));
   if(!categories.length){toast("Cadastre uma categoria primeiro.",true);selectAdminTab("categorias");return;}
   const family=x?.grupo_variacoes||"";
   const body='<form id="item-form" class="modal-main">'+

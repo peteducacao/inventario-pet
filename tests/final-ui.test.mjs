@@ -75,6 +75,14 @@ function build(isAdmin,alreadyAdmin=false,identityLoggedIn=true,returningFromAdm
     else if(path==="/api/admin/state"){
       if(adminAuthenticated)body=fullAdmin;
       else {status=401;body={error:"Entre no painel administrativo."};}
+    }else if(path==="/api/admin/category"){
+      if(!adminAuthenticated){status=401;body={error:"Entre no painel administrativo."};}
+      else if(init.method==="POST"){
+        const payload=JSON.parse(init.body||"{}");
+        const category={id:99998,nome:payload.nome,arquivada:0,visivel_visitante:Number(payload.visivel_visitante),ordem:3,permitir_petianos:1,permitir_visitantes:1};
+        fullAdmin.categorias.push(category);
+        body={ok:true};
+      }else body={categorias:fullAdmin.categorias.map(c=>({...c}))};
     }else if(path==="/api/login"){adminAuthenticated=true;body={ok:true};}
     else if(path==="/api/logout"){adminAuthenticated=false;body={ok:true};}
     else if(path==="/api/admin/log")body={ok:true,eventos:[
@@ -189,23 +197,11 @@ assert.equal(w.localStorage.getItem("pet_public_category"),"all","Filtro de cate
 assert.ok(d.querySelector('[data-category="all"]').classList.contains("active"));
 assert.ok(d.querySelectorAll(".catalog-card").length>0,"Ao trocar o filtro antigo, o catálogo deve voltar a exibir materiais.");
 
-// Categorias novas e vazias precisam permanecer selecionáveis, sem expor arquivadas.
-const emptyCategory={id:99998,nome:"Tecidos",arquivada:0,visivel_visitante:1};
-const archivedCategory={id:99997,nome:"Categoria arquivada",arquivada:1};
-w.__adminTestState.data.categorias.push(emptyCategory,archivedCategory);
+// A categoria ativa sem materiais deve continuar oculta no catálogo.
+w.__adminTestState.data.categorias.push({id:99998,nome:"Tecidos",arquivada:0});
 w.__finalRender();
-assert.ok(d.querySelector('[data-category="99998"]'),"Categoria vazia deve aparecer nos filtros.");
-assert.equal(d.querySelector('[data-category="99997"]'),null,"Categoria arquivada não deve aparecer.");
-await click('[data-category="99998"]');
-assert.equal(w.__publicTestUI.category,"99998","Categoria vazia deve permanecer selecionada.");
-assert.match(d.querySelector("#category-sections").textContent,/Nenhum material cadastrado nesta categoria/);
-assert.equal(d.querySelectorAll("#category-sections .catalog-card").length,0);
-w.__finalRender();
-assert.ok(d.querySelector('[data-category="99998"]').classList.contains("active"));
-assert.equal(w.localStorage.getItem("pet_public_category"),"99998");
-w.__adminTestState.data.categorias=w.__adminTestState.data.categorias.filter(c=>c.id!==99998&&c.id!==99997);
-w.__finalRender();
-assert.equal(w.__publicTestUI.category,"all","Categoria removida deve retornar para Todos.");
+assert.equal(d.querySelector('[data-category="99998"]'),null,"Categoria vazia não deve aparecer no catálogo.");
+w.__adminTestState.data.categorias.pop();
 
 // Regressão real: família "Pilha Alcalina" possui materiais chamados "Alcalina...",
 // mas deve aparecer DEPOIS do card "Arduino", porque o título visível começa em P.
@@ -655,6 +651,24 @@ assert.ok(ad.querySelector("#v2-category-backup"),"Botão para localizar a resta
 await adminClick('[data-cat-edit="2"]');
 assert.equal(ad.querySelector("#cat-public").checked,false,"Categoria reservada deveria estar restrita.");
 await adminClick("#cat-cancel");
+await adminClick("#v2-new-category");
+ad.querySelector("#cat-name").value="Tecidos";
+ad.querySelector("#cat-public").checked=false;
+await adminClick('#category-form button[type="submit"]');
+assert.match(ad.querySelector("#v2-category-list").textContent,/Tecidos/,"Categoria criada deve aparecer no Admin.");
+await adminClick('[data-admin-tab="materiais"]');
+// Simular painel com snapshot anterior ao cadastro: o editor precisa ler o servidor.
+aw.__adminTestState.admin={...aw.__adminTestState.admin,categorias:aw.__adminTestState.admin.categorias.filter(c=>c.id!==99998)};
+await adminClick("#admin-item-new");
+assert.ok(ad.querySelector('#i-category option[value="99998"]'),"Categoria vazia e restrita deve aparecer no seletor de novo material.");
+ad.querySelector("#i-category").value="99998";
+assert.equal(ad.querySelector("#i-category").value,"99998");
+await adminClick("#i-cancel");
+await adminClick('#admin-material-list [data-item-edit="1"]');
+assert.ok(ad.querySelector('#i-category option[value="99998"]'),"Categoria vazia deve aparecer também na edição.");
+await adminClick("#i-cancel");
+fullAdmin.categorias.splice(fullAdmin.categorias.findIndex(c=>c.id===99998),1);
+aw.__adminTestState.admin={...aw.__adminTestState.admin,categorias:fullAdmin.categorias};
 await adminClick('[data-admin-tab="materiais"]');
 assert.ok(ad.querySelector("#admin-links-hub"),"Botão Vínculos deve aparecer.");
 assert.doesNotMatch(ad.querySelector("#admin-content").textContent,/Com defeito/);

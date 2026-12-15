@@ -1268,7 +1268,20 @@ function openVariantLinker(currentId,groupName=""){
   };
   refresh();draw();
 }
-function adminItemEditor(id){
+let adminItemEditorLoading=false;
+async function adminItemEditor(id){
+  if(adminItemEditorLoading)return;
+  adminItemEditorLoading=true;
+  try{
+    // A lista administrativa é independente do catálogo e inclui categorias vazias.
+    const fresh=await api("/api/admin/category");
+    if(!Array.isArray(fresh.categorias))throw Error("Lista de categorias inválida.");
+    if(!state.admin)return;
+    state.admin={...state.admin,categorias:fresh.categorias};
+  }catch(error){
+    toast("Não foi possível atualizar as categorias: "+error.message,true);
+    return;
+  }finally{adminItemEditorLoading=false;}
   itemEditor(id);
   const form=$("#item-form");
   if(!form)return;

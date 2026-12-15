@@ -115,8 +115,11 @@ async function auditLog(db, action, type, id, description, actor="Admin"){
       .bind(now(),str(actor,100)||"Admin",str(action,50),str(type,40),id||null,str(description,1400)).run();
   }catch(error){console.error("Erro ao registrar histórico administrativo",String(error).slice(0,200));}
 }
+async function listCategories(db){
+  return results(db,"SELECT id,nome,ordem,visivel_visitante,arquivada,permitir_emprestimos,permitir_petianos,permitir_visitantes FROM categorias ORDER BY ordem,nome");
+}
 async function catalog(db, isAdmin = false, member = false) {
-  let cats = await results(db, "SELECT id,nome,ordem,visivel_visitante,arquivada,permitir_emprestimos,permitir_petianos,permitir_visitantes FROM categorias ORDER BY ordem,nome");
+  let cats = await listCategories(db);
   // A API pública tem lista explícita de campos. Novas colunas privadas do D1
   // não podem ser expostas automaticamente por um SELECT *.
   const publicFields="id,categoria_id,nome,imagem,patrimonio,identificacao,quantidade,em_uso,com_defeito,mostrar_quantidade,mostrar_em_uso,mostrar_defeito,descricao_defeito,observacoes,unidade,visivel_visitante,grupo_variacoes,permitir_emprestimos,permitir_petianos,permitir_visitantes,import_key,arquivado,ultima_alteracao,modo_estoque"+(member?",localizacao,CASE WHEN localizacao_foto<>'' THEN 1 ELSE 0 END AS tem_localizacao_foto":"");
@@ -588,6 +591,9 @@ async function processRequest(req, env, ctx) {
     await db.prepare("UPDATE componentes SET arquivado=0,ultima_alteracao=?,ultimo_responsavel=?,detalhes_alteracao=? WHERE id=?").bind(now(),"Admin","Material restaurado",id).run();
     await auditLog(db,"Restaurou","material",id,old?.nome||"Material");
     return j({ok:true});
+  }
+  if (path === "/api/admin/category" && method === "GET") {
+    return j({categorias:await listCategories(db)});
   }
   if (path === "/api/admin/category" && method === "POST") {
     const b = await input(req,9000),name=str(b.nome,80),show=b.visivel_visitante===undefined?1:(b.visivel_visitante?1:0);
