@@ -189,6 +189,24 @@ assert.equal(w.localStorage.getItem("pet_public_category"),"all","Filtro de cate
 assert.ok(d.querySelector('[data-category="all"]').classList.contains("active"));
 assert.ok(d.querySelectorAll(".catalog-card").length>0,"Ao trocar o filtro antigo, o catálogo deve voltar a exibir materiais.");
 
+// Categorias novas e vazias precisam permanecer selecionáveis, sem expor arquivadas.
+const emptyCategory={id:99998,nome:"Tecidos",arquivada:0,visivel_visitante:1};
+const archivedCategory={id:99997,nome:"Categoria arquivada",arquivada:1};
+w.__adminTestState.data.categorias.push(emptyCategory,archivedCategory);
+w.__finalRender();
+assert.ok(d.querySelector('[data-category="99998"]'),"Categoria vazia deve aparecer nos filtros.");
+assert.equal(d.querySelector('[data-category="99997"]'),null,"Categoria arquivada não deve aparecer.");
+await click('[data-category="99998"]');
+assert.equal(w.__publicTestUI.category,"99998","Categoria vazia deve permanecer selecionada.");
+assert.match(d.querySelector("#category-sections").textContent,/Nenhum material cadastrado nesta categoria/);
+assert.equal(d.querySelectorAll("#category-sections .catalog-card").length,0);
+w.__finalRender();
+assert.ok(d.querySelector('[data-category="99998"]').classList.contains("active"));
+assert.equal(w.localStorage.getItem("pet_public_category"),"99998");
+w.__adminTestState.data.categorias=w.__adminTestState.data.categorias.filter(c=>c.id!==99998&&c.id!==99997);
+w.__finalRender();
+assert.equal(w.__publicTestUI.category,"all","Categoria removida deve retornar para Todos.");
+
 // Regressão real: família "Pilha Alcalina" possui materiais chamados "Alcalina...",
 // mas deve aparecer DEPOIS do card "Arduino", porque o título visível começa em P.
 const alkalineForSort=w.__adminTestState.data.componentes.filter(x=>x.grupo_variacoes==="Alcalina");

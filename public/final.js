@@ -259,9 +259,9 @@ function finalRender(){
   const ordinary=(state.data.componentes||[]).filter(x=>!isArchived(x)&&!/^FILAMENTO-\d+$/.test(String(x.import_key||"")));
   const colorItems=(UI.filaments||[]).map(x=>({...x,_filament:true,nome:displayFilamentName(x),mostrar_quantidade:1}));
   const items=[...ordinary,...colorItems];
-  // Uma categoria antiga pode ter sido arquivada após reorganização do acervo.
-  // Não deixar usuários presos num filtro salvo que ficou sem itens.
-  const validCategories=(state.data.categorias||[]).filter(c=>items.some(x=>Number(x.categoria_id)===Number(c.id)));
+  // A API já aplica a visibilidade por perfil. Categorias ativas devem
+  // aparecer mesmo sem materiais; apenas filtros excluídos/arquivados expiram.
+  const validCategories=(state.data.categorias||[]).filter(c=>Number(c.arquivada)!==1);
   if(UI.category!=="all"&&!validCategories.some(c=>String(c.id)===String(UI.category))){
     UI.category="all";UI.page=1;stored("pet_public_category",UI.category);
   }
@@ -269,7 +269,7 @@ function finalRender(){
   $("#stat-items").textContent=moneyless(items.length);
   $("#stat-stock").textContent=moneyless(ordinary.reduce((s,x)=>s+stock(x),0)+colorItems.reduce((s,x)=>s+Math.max(0,Number(x.quantidade)-Number(x.em_uso||0)-Number(x.com_defeito||0)),0));
   $("#stat-used").textContent=moneyless(ordinary.reduce((s,x)=>s+Number(x.em_uso||0),0)+colorItems.reduce((s,x)=>s+Number(x.em_uso||0),0));
-  $("#category-filters").innerHTML=[{id:"all",nome:"Todos"},...(state.data.categorias||[]).filter(c=>ordinary.some(x=>x.categoria_id===c.id)||colorItems.some(x=>Number(x.categoria_id)===Number(c.id)))].map(c=>
+  $("#category-filters").innerHTML=[{id:"all",nome:"Todos"},...validCategories].map(c=>
     '<button type="button" class="chip '+(String(UI.category)===String(c.id)?"active":"")+'" data-category="'+attr(c.id)+'">'+esc(c.nome)+'</button>').join("");
   const q=String(state.query||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").trim();
   const inCategory=items.filter(x=>UI.category==="all"||String(x.categoria_id)===String(UI.category));
@@ -285,7 +285,9 @@ function finalRender(){
   const p=paginate(orderedCatalogGroups(groupPublicMaterials(ordered(filtered,UI.sort)),UI.sort),UI.page,12);
   UI.page=p.page;stored("pet_public_page",p.page);
   $("#category-sections").innerHTML=p.total?'<div class="card-grid">'+p.items.map(group=>finalCard(group[0],group)).join("")+'</div>':
-    '<div class="empty-state"><strong>Nenhum material encontrado.</strong><p>Experimente outro filtro.</p></div>';
+    (!q&&UI.category!=="all"&&!inCategory.length
+      ?'<div class="empty-state"><strong>Nenhum material cadastrado nesta categoria.</strong></div>'
+      :'<div class="empty-state"><strong>Nenhum material encontrado.</strong><p>Experimente outro filtro.</p></div>');
   $("#catalog-pagination").innerHTML=pageButtons(p,"public");
   $("#profile-name").textContent=state.identity?.nome||"Entrar";
   $("#header-avatar").textContent=(state.identity?.nome||"P").charAt(0).toUpperCase();
