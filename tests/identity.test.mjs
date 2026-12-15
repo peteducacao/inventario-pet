@@ -26,9 +26,10 @@ const DB={
 const env={DB};
 const call=async(path,method="GET",payload=null,cookie="",admin=false)=>{
   const req=new Request("https://inventario-pet.pet-educacao.workers.dev"+path,{
-    method,headers:{"CF-Connecting-IP":"192.0.2.43",...(payload===null?{}:{"content-type":"application/json"}),...(cookie?{cookie}:{})},
+    method,headers:{"CF-Connecting-IP":"192.0.2.43","User-Agent":"Mozilla/5.0 (Linux; Android 14) Chrome/130.0",...(payload===null?{}:{"content-type":"application/json"}),...(cookie?{cookie}:{})},
     ...(payload===null?{}:{body:JSON.stringify(payload)})
   });
+  Object.defineProperty(req,"cf",{value:{city:"Aracaju",region:"Sergipe",country:"BR"}});
   const response=await identityAPI(req,env,async()=>admin);
   assert.ok(response,"Rota deveria existir: "+path);
   const body=await response.json();
@@ -224,7 +225,25 @@ assert.equal((await call("/api/identity/me","GET",null,newLogin.cookie)).body.us
 assert.equal((await post("/api/identity/reset-by-email",{token:linkToken[1],nova_senha:"8"})).status,400,"Link não deve ser reutilizado.");
 assert.equal((await post("/api/identity/login",{login:"sergio02",senha:senhaB})).status,401);
 assert.equal((await post("/api/identity/login",{login:"sergio02",senha:"7"})).status,200,"Nova senha simples é permitida por escolha do usuário.");
-assert.ok(db.prepare("SELECT id FROM identity_mail_queue WHERE assunto LIKE 'Senha redefinida%'").get(),"A alteração de senha precisa produzir aviso de segurança.");
+const notice=db.prepare("SELECT mensagem FROM identity_mail_queue WHERE destinatario='novo-sergio02@example.com' AND assunto='Senha redefinida - Inventário PET' ORDER BY id DESC").get();
+assert.match(notice.mensagem,/Data e horário:/);
+assert.match(notice.mensagem,/Aracaju, Sergipe, BR/);
+assert.match(notice.mensagem,/Android — Chrome/);
+assert.match(notice.mensagem,/Se não foi você/);
+assert.ok(!notice.mensagem.includes(linkToken[1]));
+const freshLogin=await post("/api/identity/login",{login:"sergio02",senha:"7"});
+const uidForRevocation=db.prepare("SELECT id FROM usuarios WHERE login='sergio02'").get().id;
+const fixtureToken="A".repeat(64);
+const fixtureDigest=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(fixtureToken))).toString("hex");
+const addToken=()=>db.prepare("INSERT OR REPLACE INTO identity_recovery_tokens(hash,usuario_id,criado_em,expira_em,usado_em) VALUES(?,?,?,?,NULL)").run(fixtureDigest,uidForRevocation,new Date().toISOString(),new Date(Date.now()+1800000).toISOString());
+addToken();
+assert.equal((await post("/api/identity/password",{senha_atual:"7",nova_senha:"8"},freshLogin.cookie)).status,200);
+assert.equal((await post("/api/identity/reset-by-email",{token:fixtureToken,nova_senha:"9"})).status,400);
+assert.match(db.prepare("SELECT mensagem FROM identity_mail_queue WHERE destinatario='novo-sergio02@example.com' AND assunto='Senha alterada - Inventário PET' ORDER BY id DESC").get().mensagem,/no perfil/);
+addToken();
+assert.equal((await post("/api/admin/users/password",{id:b.body.usuario.id,login:"sergio02"},"",true)).status,200);
+assert.equal((await post("/api/identity/reset-by-email",{token:fixtureToken,nova_senha:"9"})).status,400);
+assert.match(db.prepare("SELECT mensagem FROM identity_mail_queue WHERE destinatario='novo-sergio02@example.com' AND assunto LIKE 'Senha redefinida pela administração%'").get().mensagem,/ação administrativa/);
 
 
 // Exclusão voluntária: autenticação independente do Admin, senha atual, revogação,
