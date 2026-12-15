@@ -248,7 +248,7 @@ function adminMaterialRow(x){
     '</div></div>'+
     '<div class="admin-material-stock"><div class="admin-material-stock-heading">'+iconSvg("box",15)+' <span class="admin-material-label">Estoque:</span>'+
     (presence?' <span class="admin-stock-status '+(!available?"empty":"")+'">'+(available?"Disponível":"Indisponível")+'</span>':'')+'</div>'+
-    (presence?'':'<div class="admin-stock-values"><span>Quantidade: <b>'+moneyless(x.quantidade)+'</b></span><span>Em uso: <b>'+moneyless(x.em_uso)+'</b></span><span>Disponível: <b>'+moneyless(available)+'</b></span></div>')+'</div>'+
+    (presence?'':'<div class="admin-stock-values"><span>Quantidade<b>'+moneyless(x.quantidade)+'</b></span><span>Em uso<b>'+moneyless(x.em_uso)+'</b></span><span>Disponível<b>'+moneyless(available)+'</b></span></div>')+'</div>'+
     '<div class="material-actions"><button class="square-action" type="button" title="Ver detalhes" aria-label="Ver detalhes" data-item-view="'+x.id+'">'+iconSvg("eye")+'</button>'+
     '<button class="square-action" type="button" title="Editar" aria-label="Editar" data-item-edit="'+x.id+'">'+iconSvg("edit")+'</button>'+
     '<button class="square-action danger" type="button" title="Excluir material" aria-label="Excluir material" data-item-delete="'+x.id+'">'+iconSvg("trash")+'</button></div></div>';
