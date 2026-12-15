@@ -289,7 +289,8 @@ function itemEditor(id){
       '<small class="hint">Formato recomendado: 4:3. O editor centraliza a foto sem cortar o componente. Também permite girar, ampliar e ajustar.</small>'+
       '<input type="file" id="i-photo" accept="image/png,image/jpeg,image/webp" style="margin-top:9px">'+
       '<div class="item-photo-actions"><button type="button" class="outline-button small-button" id="i-photo-edit" '+(!/^data:image\//i.test(x?.imagem||"")?'disabled ':'')+'>Ajustar foto atual</button>'+
-      '<button type="button" class="outline-button small-button" id="i-photo-remove">Usar desenho padrão</button></div></div>'+
+      '<button type="button" class="outline-button small-button" id="i-photo-remove">Usar desenho padrão</button>'+
+      '<button type="button" class="outline-button small-button" id="i-photo-use-location" hidden>Usar foto do local</button></div></div>'+
       '</div></details>'+
     '</div>'+
     '<div class="modal-footer item-editor-savebar"><button type="button" class="secondary-button" id="i-cancel">Cancelar</button>'+
@@ -307,7 +308,7 @@ function itemEditor(id){
   loc.oninput=paintSuggestions;loc.onfocus=paintSuggestions;
   loc.onkeydown=e=>{if(e.key==="Escape"&&!suggestions.hidden){e.stopPropagation();suggestions.hidden=true;}};
   loc.onblur=()=>setTimeout(()=>{if(!suggestions.contains(document.activeElement))suggestions.hidden=true;},180);
-  const paintLocationPhoto=()=>{preview.hidden=!locationPhoto;const img=preview.querySelector("img");if(locationPhoto)img.src=locationPhoto;else img.removeAttribute("src");$("#i-location-add").textContent=locationPhoto?"Substituir foto do local":"Anexar foto do local (opcional)";};
+  const paintLocationPhoto=()=>{preview.hidden=!locationPhoto;const img=preview.querySelector("img");if(locationPhoto)img.src=locationPhoto;else img.removeAttribute("src");$("#i-location-add").textContent=locationPhoto?"Substituir foto do local":"Anexar foto do local (opcional)";$("#i-photo-use-location").hidden=!locationPhoto;};
   $("#i-location-add").onclick=()=>{actions.hidden=!actions.hidden;};
   $("#i-location-take").onclick=()=>$("#i-location-camera").click();
   $("#i-location-choose").onclick=()=>$("#i-location-file").click();
@@ -328,6 +329,15 @@ function itemEditor(id){
   };
   const showPhoto=()=>{$("#i-photo-preview").innerHTML='<img alt="Foto do material no catálogo" src="'+attr(image||defaultImage($("#i-name").value))+'">';$("#i-photo-edit").disabled=!image.startsWith("data:image/");};
   $("#i-photo-remove").onclick=()=>{image="";$("#i-photo").value="";showPhoto();};
+  $("#i-photo-use-location").onclick=()=>{
+    if(!locationPhoto)return;
+    if(!window.confirm("Usar uma cópia da foto do local como imagem do material? Se o material e a categoria estiverem liberados para todos, visitantes também poderão ver essa imagem."))return;
+    image=locationPhoto;
+    $("#i-photo").value="";
+    showPhoto();
+    $("#item-form").dispatchEvent(new Event("input",{bubbles:true}));
+    toast("Foto do local selecionada. Salve o material para concluir.");
+  };
   $("#i-photo-edit").onclick=async()=>{
     if(!image.startsWith("data:image/"))return;
     try{const result=await editPETCatalogPhoto(image);if(result){image=result;showPhoto();toast("Enquadramento da foto atualizado.");}}

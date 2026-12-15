@@ -1215,3 +1215,35 @@ body:not(.admin-mode) .inventory-section .catalog-numbers-presence .catalog-pres
 /* Ordenação de categorias: ação secundária compacta, sem apertar os botões principais. */
 .category-order-tools{display:flex;justify-content:flex-end;align-items:center;margin:0 0 12px;gap:8px}
 .category-order-tools .small-button{min-height:36px;white-space:nowrap}
+
+/* Lista administrativa: rótulos claros, sem novos grupos ou filtros. */
+#admin-material-list .material-edit-row{grid-template-columns:78px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px}
+#admin-material-list .material-name>strong{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.admin-material-meta{display:grid;gap:5px;margin-top:6px}
+.admin-material-field{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px;font-size:12px;line-height:1.45;color:#334e60;overflow-wrap:anywhere}
+.admin-material-field>svg{align-self:center;flex:none;color:#557589}
+.admin-material-label,.admin-category-label{font-weight:750;color:#24485a}
+.admin-category-label{background:#e4f5ee;color:#08785e;padding:1px 7px;border-radius:6px}
+.admin-material-missing{color:#788b98}
+.admin-stock-values{display:flex;flex-wrap:wrap;gap:2px 8px;min-width:0}
+.admin-stock-values>span{white-space:nowrap}
+.admin-stock-values>span+span::before{content:"·";margin-right:6px;color:#81919d}
+.admin-stock-status{color:#08734c;font-weight:700}
+.admin-stock-status.empty{color:#a53f4c}
+.admin-material-loan{border-top:1px solid #e4ebef;margin-top:7px;padding-top:7px}
+.admin-material-loan .loan-audience-control{min-width:0;max-width:280px;width:100%}
+#admin-material-list .material-actions{grid-column:3;flex-direction:row}
+#i-photo-use-location[hidden]{display:none!important}
+@media(max-width:860px){
+ #admin-material-list .material-edit-row{grid-template-columns:57px minmax(0,1fr) auto;gap:8px;padding:10px}
+ #admin-material-list .material-thumb{width:55px;height:55px}
+ #admin-material-list .material-actions{flex-direction:column}
+ #admin-material-list .material-actions .square-action{width:32px;height:32px}
+ .admin-material-field{font-size:11px;gap:3px 5px}
+ .admin-material-loan .loan-audience-control{max-width:none}
+ .admin-stock-values>span+span::before{margin-right:4px}
+}
+@media(max-width:360px){
+ #admin-material-list .material-edit-row{grid-template-columns:43px minmax(0,1fr) auto;padding:8px;gap:6px}
+ #admin-material-list .material-thumb{width:42px;height:42px}
+}

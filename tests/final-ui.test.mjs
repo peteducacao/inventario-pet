@@ -831,6 +831,11 @@ assert.ok(ad.querySelector('#admin-material-list [data-item-edit="1"]'));
 assert.ok(ad.querySelector('#admin-material-list [data-item-edit="2"]'));
 const editableRow=ad.querySelector('#admin-material-list [data-material-edit="1"]');
 assert.ok(editableRow,"Card deve permitir edição direta.");
+assert.match(editableRow.textContent,/Categoria:/);
+assert.match(editableRow.textContent,/Localização:/);
+assert.match(editableRow.textContent,/Estoque:/);
+assert.match(editableRow.textContent,/Quantidade: 15/);
+assert.equal(editableRow.querySelector(".mobile-meta"),null,"Não duplicar informações de estoque.");
 await adminClick('[data-material-edit="1"] .loan-audience-control span');
 assert.equal(ad.querySelector("#i-name"),null,"Rótulo de empréstimo não pode abrir editor.");
 await adminClick('[data-material-edit="1"] select');
@@ -863,6 +868,7 @@ assert.equal(ad.querySelector("#i-available").value,"15");
 assert.ok(ad.querySelector("#i-location").compareDocumentPosition(ad.querySelector("#i-has-link")) & aw.Node.DOCUMENT_POSITION_FOLLOWING);
 assert.ok(ad.querySelector("#i-location-camera").hasAttribute("capture"));
 assert.equal(ad.querySelector("#i-location-preview").hidden,true);
+assert.equal(ad.querySelector("#i-photo-use-location").hidden,true,"Sem foto de localização, não oferecer reutilização.");
 assert.equal(ad.querySelector("#i-location-camera").required,false);
 const modeControl=ad.querySelector("#i-stock-mode");
 assert.equal(modeControl.value,"quantidade");
@@ -887,6 +893,19 @@ if(process.env.PET_EDITOR_SNAPSHOT){
   writeFileSync("editor-screenshots/editor.html","<!doctype html>"+copy.outerHTML);
 }
 await adminClick("#modal-root [data-close]");
+// Reutilizar o anexo existente sem depender de galeria ou alterar o original.
+const savedLocalPhoto="data:image/png;base64,aGVsbG8=";
+one.localizacao_foto=savedLocalPhoto;
+await adminClick('[data-item-edit="1"]');
+assert.equal(ad.querySelector("#i-photo-use-location").hidden,false);
+ad.querySelector("#item-editor-media").open=true;
+await adminClick("#i-photo-use-location");
+assert.equal(ad.querySelector("#i-photo-preview img").getAttribute("src"),savedLocalPhoto);
+assert.equal(ad.querySelector("#i-location-preview img").getAttribute("src"),savedLocalPhoto,"Preservar a foto original do local.");
+assert.equal(one.imagem,"","Não alterar o material antes de salvar.");
+await adminClick("#i-cancel");
+await adminClick("#discard-edits");
+delete one.localizacao_foto;
 // Regressão: selecionar semelhantes em Vínculos deve subir os candidatos e contar
 // todos os escolhidos, ainda que a pesquisa continue filtrada.
 fullAdmin.componentes.push(
