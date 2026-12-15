@@ -241,15 +241,14 @@ function adminMaterialRow(x){
   const pin='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>';
   return '<div class="material-row material-edit-row" data-material-edit="'+Number(x.id)+'">'+thumb(x)+
     '<div class="material-name"><strong>'+esc(x.nome)+'</strong>'+
-    '<div class="admin-material-meta"><div class="admin-material-field"><span class="admin-category-label">Categoria:</span><span>'+esc(cat?.nome||"Sem categoria")+'</span></div>'+
-    '<div class="admin-material-field">'+pin+'<span class="admin-material-label">Localização:</span><span class="'+(!location?"admin-material-missing":"")+'">'+esc(location||"Não informada")+'</span></div>'+
-    '<div class="admin-material-field admin-material-stock">'+iconSvg("box",15)+'<span class="admin-material-label">Estoque:</span>'+
-    (presence?'<span class="admin-stock-status '+(!available?"empty":"")+'">'+(available?"Disponível":"Indisponível")+'</span>':
-      '<span class="admin-stock-values"><span>Quantidade: '+moneyless(x.quantidade)+'</span><span>Em uso: '+moneyless(x.em_uso)+'</span><span>Disponível: '+moneyless(available)+'</span></span>')+'</div>'+
-    (x.patrimonio?'<div class="admin-material-field"><span class="admin-material-label">Patrimônio:</span><span>'+esc(x.patrimonio)+'</span></div>':'')+
-    (Number(x.visivel_visitante)===0?'<div class="admin-material-field"><span class="admin-material-label">Visibilidade:</span><span>Só PETianes</span></div>':'')+
-    '</div><div class="admin-material-loan">'+loanAudienceSelect("item",x.id,Number(x.permitir_petianos)===1,Number(x.permitir_visitantes)===1)+
-    (Number(cat?.permitir_petianos)!==1||Number(cat?.permitir_visitantes)!==1?'<small class="loan-audience-hint">A liberação também depende da categoria</small>':'')+'</div></div>'+
+    '<div class="admin-material-meta"><div class="admin-material-field"><span class="admin-category-label">Categoria:</span> '+esc(cat?.nome||"Sem categoria")+'</div>'+
+    '<div class="admin-material-field">'+pin+' <span class="admin-material-label">Localização:</span> <span class="'+(!location?"admin-material-missing":"")+'">'+esc(location||"Não informada")+'</span></div>'+
+    (x.patrimonio?'<div class="admin-material-field"><span class="admin-material-label">Patrimônio:</span> '+esc(x.patrimonio)+'</div>':'')+
+    (Number(x.visivel_visitante)===0?'<div class="admin-material-field"><span class="admin-material-label">Visibilidade:</span> Só PETianes</div>':'')+
+    '</div></div>'+
+    '<div class="admin-material-stock"><div class="admin-material-stock-heading">'+iconSvg("box",15)+' <span class="admin-material-label">Estoque:</span>'+
+    (presence?' <span class="admin-stock-status '+(!available?"empty":"")+'">'+(available?"Disponível":"Indisponível")+'</span>':'')+'</div>'+
+    (presence?'':'<div class="admin-stock-values"><span>Quantidade: <b>'+moneyless(x.quantidade)+'</b></span><span>Em uso: <b>'+moneyless(x.em_uso)+'</b></span><span>Disponível: <b>'+moneyless(available)+'</b></span></div>')+'</div>'+
     '<div class="material-actions"><button class="square-action" type="button" title="Ver detalhes" aria-label="Ver detalhes" data-item-view="'+x.id+'">'+iconSvg("eye")+'</button>'+
     '<button class="square-action" type="button" title="Editar" aria-label="Editar" data-item-edit="'+x.id+'">'+iconSvg("edit")+'</button>'+
     '<button class="square-action danger" type="button" title="Excluir material" aria-label="Excluir material" data-item-delete="'+x.id+'">'+iconSvg("trash")+'</button></div></div>';
@@ -259,16 +258,6 @@ function wireMaterialActions(root){
     if(event.target.closest("button,select,option,input,textarea,label,a,.material-actions,.loan-audience-control"))return;
     if(window.getSelection()?.toString())return;
     adminItemEditor(Number(row.dataset.materialEdit));
-  });
-  $$('[data-loan-audience="item"]',root).forEach(input=>input.onchange=async()=>{
-    const previous=(state.admin.componentes||[]).find(x=>Number(x.id)===Number(input.dataset.loanId));
-    if(!previous)return;
-    const original=audienceValue(Number(previous.permitir_petianos)===1,Number(previous.permitir_visitantes)===1);
-    input.disabled=true;
-    try{
-      await api("/api/admin/item/loans","POST",{id:previous.id,...audiencePayload(input.value)});
-      await adminReload();adminBuild();toast("Permissão de empréstimo do material atualizada.");
-    }catch(error){input.value=original;input.disabled=false;toast(error.message,true);}
   });
   $$("[data-item-view]",root).forEach(b=>b.onclick=()=>adminViewMaterial(Number(b.dataset.itemView)));
   $$("[data-item-edit]",root).forEach(b=>b.onclick=()=>adminItemEditor(Number(b.dataset.itemEdit)));
