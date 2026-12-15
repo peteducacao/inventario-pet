@@ -234,8 +234,6 @@ function loanAudienceSelect(kind,id,pet,visitor){
     '</select></label>';
 }
 function adminMaterialRow(x){
-  const available=stock(x);
-  const presence=x.modo_estoque==="disponibilidade";
   const cat=(state.admin.categorias||[]).find(c=>Number(c.id)===Number(x.categoria_id));
   const location=String(x.localizacao||"").trim();
   const pin='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>';
@@ -246,9 +244,6 @@ function adminMaterialRow(x){
     (x.patrimonio?'<div class="admin-material-field"><span class="admin-material-label">Patrimônio:</span> '+esc(x.patrimonio)+'</div>':'')+
     (Number(x.visivel_visitante)===0?'<div class="admin-material-field"><span class="admin-material-label">Visibilidade:</span> Só PETianes</div>':'')+
     '</div></div>'+
-    '<div class="admin-material-stock"><div class="admin-material-stock-heading">'+iconSvg("box",15)+' <span class="admin-material-label">Estoque:</span>'+
-    (presence?' <span class="admin-stock-status '+(!available?"empty":"")+'">'+(available?"Disponível":"Indisponível")+'</span>':'')+'</div>'+
-    (presence?'':'<div class="admin-stock-values"><span>Quantidade<b>'+moneyless(x.quantidade)+'</b></span><span>Em uso<b>'+moneyless(x.em_uso)+'</b></span><span>Disponível<b>'+moneyless(available)+'</b></span></div>')+'</div>'+
     '<div class="material-actions"><button class="square-action" type="button" title="Ver detalhes" aria-label="Ver detalhes" data-item-view="'+x.id+'">'+iconSvg("eye")+'</button>'+
     '<button class="square-action" type="button" title="Editar" aria-label="Editar" data-item-edit="'+x.id+'">'+iconSvg("edit")+'</button>'+
     '<button class="square-action danger" type="button" title="Excluir material" aria-label="Excluir material" data-item-delete="'+x.id+'">'+iconSvg("trash")+'</button></div></div>';
@@ -431,7 +426,7 @@ function adminViewMaterial(id){
   const image=itemImage(x);
   openModal(x.nome,"",'<div class="modal-main"><div class="photo-editor">'+
     '<div class="photo-editor-preview">'+(image?'<img src="'+attr(image)+'" alt="'+attr(x.nome)+'">':"")+'</div>'+
-    '<div><strong>Categoria: '+esc((state.admin.categorias||[]).find(c=>Number(c.id)===Number(x.categoria_id))?.nome||"Sem categoria")+'</strong><p>'+(x.patrimonio?'Patrimônio: '+esc(x.patrimonio):'Sem patrimônio')+'</p><p>'+(x.modo_estoque==="disponibilidade"?(stock(x)>0?"Disponível":"Indisponível"):x.quantidade+' total · '+x.em_uso+' em uso · '+stock(x)+' disponível')+'</p></div></div>'+
+    '<div><strong>Categoria: '+esc((state.admin.categorias||[]).find(c=>Number(c.id)===Number(x.categoria_id))?.nome||"Sem categoria")+'</strong><p>'+(x.patrimonio?'Patrimônio: '+esc(x.patrimonio):'Sem patrimônio')+'</p><p><b>Estoque:</b> '+(x.modo_estoque==="disponibilidade"?(stock(x)>0?"Disponível":"Indisponível"):"Quantidade: "+moneyless(x.quantidade)+" · Em uso: "+moneyless(x.em_uso)+" · Disponível: "+moneyless(stock(x)))+'</p></div></div>'+
     materialLocationMarkup(x.localizacao,!!x.localizacao_foto)+
     (x.observacoes?'<p class="notice">'+esc(x.observacoes)+'</p>':"")+
 
