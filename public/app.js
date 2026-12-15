@@ -238,6 +238,7 @@ function switchInput(id,label,checked,help=""){
 function stepInput(id,label,value){
   return '<div class="field"><label for="'+id+'">'+label+'</label><div class="stepper"><button type="button" class="step" data-target="'+id+'" data-delta="-1">−</button><input type="number" id="'+id+'" min="0" max="1000000" step="1" value="'+Number(value||0)+'" required><button type="button" class="step" data-target="'+id+'" data-delta="1">+</button></div></div>';
 }
+function itemEditorChevron(){return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';}
 function itemEditor(id){
   const x=state.admin.componentes.find(i=>i.id===id);
   const categories=state.admin.categorias.filter(c=>!c.arquivada).map(c=>({value:c.id,label:c.nome}));
@@ -260,14 +261,14 @@ function itemEditor(id){
       selectField("i-stock-mode","Controle de estoque",[{value:"quantidade",label:"Quantidade"},{value:"disponibilidade",label:"Disponibilidade"}],x?.modo_estoque||"quantidade")+
       '<div id="i-stock-quantity" class="field-grid thirds">'+stepInput("i-quantity","Quantidade total",x?.quantidade||0)+
         stepInput("i-used","Em uso",x?.em_uso||0)+
-        '<div class="field"><label for="i-available">Disponível (automático)</label><input id="i-available" type="number" readonly value="'+Math.max(0,Number(x?.quantidade||0)-Number(x?.em_uso||0))+'"></div></div>'+
+        '<div class="field"><label for="i-available" title="Calculado automaticamente">Disponível <small>(automático)</small></label><input id="i-available" type="number" readonly value="'+Math.max(0,Number(x?.quantidade||0)-Number(x?.em_uso||0))+'"></div></div>'+
       '<div id="i-stock-presence" hidden>'+selectField("i-stock-status","Situação",[{value:"disponivel",label:"Disponível"},{value:"indisponivel",label:"Indisponível"}],available(x||{})>0?"disponivel":"indisponivel")+'</div>'+
     '</section>'+
     '<div class="field"><label for="i-loan-audience">Habilitar empréstimo para</label>'+
       '<select id="i-loan-audience">'+
       '<option value="petianos" '+(x&&Number(x.permitir_visitantes)!==1?'selected':'')+'>PETianes</option>'+
       '<option value="visitantes" '+(!x||Number(x.permitir_visitantes)===1?'selected':'')+'>Visitantes (inclui PETianes)</option></select></div>'+
-    '<details class="item-editor-section" id="item-editor-identification"><summary>Patrimônio e unidade <small>Identificação patrimonial e medida de estoque</small></summary>'+
+    '<details class="item-editor-section" id="item-editor-identification"><summary><span class="item-section-copy"><strong>Patrimônio e unidade</strong><small>Identificação patrimonial e medida de estoque</small></span>'+itemEditorChevron()+'</summary>'+
       '<div class="item-editor-extra">'+
       inputField("i-patrimony","Número de patrimônio (opcional)",x?.patrimonio||"",{max:160})+
       '<div class="field"><label for="i-unit">Unidade de medida</label><select id="i-unit">'+
@@ -281,7 +282,7 @@ function itemEditor(id){
       
       (x?.ultima_alteracao?'<div class="audit"><strong>Última alteração salva</strong><span>'+esc(x.ultimo_responsavel||"PETiane")+' · '+esc(fmt(x.ultima_alteracao))+'</span><p>'+esc(x.detalhes_alteracao||"Registro atualizado")+'</p></div>':"")+
       '</div></details>'+
-    '<details class="item-editor-section" id="item-editor-media"><summary>Foto e exibição <small>Imagem e opções de visualização</small></summary>'+
+    '<details class="item-editor-section" id="item-editor-media"><summary><span class="item-section-copy"><strong>Foto e exibição</strong><small>Imagem e opções de visualização</small></span>'+itemEditorChevron()+'</summary>'+
       '<div class="item-editor-extra">'+
       switchInput("i-public","Exibir para todos",x?flag(x.visivel_visitante):true,"Desmarque para mostrar somente aos PETianes.")+
       '<div class="field"><label>Imagem do material (opcional)</label><div id="i-photo-preview" class="media-preview"><img alt="Foto do material" src="'+attr(x?itemImage(x):defaultImage("material"))+'"></div>'+

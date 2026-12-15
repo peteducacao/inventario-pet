@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: "22"
       - name: Instalar dependência apenas de testes
-        run: npm install --no-save jsdom@26
+        run: npm install --no-save jsdom@26 playwright-core@1.51.1
       - name: Validar sintaxe de todos os scripts
         run: |
           node --check public/photo-editor.js
@@ -58,7 +58,16 @@ jobs:
       - name: Testar navegação antiga, sem tocar na produção
         run: node tests/admin-navigation.test.mjs
       - name: Testar catálogo e painel novos, sem tocar na produção
-        run: node tests/final-ui.test.mjs
+        run: PET_EDITOR_SNAPSHOT=1 node tests/final-ui.test.mjs
+      - name: Conferir editor em Chromium e registrar capturas reais
+        run: CHROME_PATH=$(command -v google-chrome || command -v chromium) node tests/editor-browser.test.mjs
+      - name: Guardar capturas do editor (dados simulados)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: editor-screenshots
+          path: editor-screenshots/*.png
+          if-no-files-found: ignore
       - name: Testar fotos individuais e cores dos LEDs
         run: node tests/led-colors.test.mjs
       - name: Auditar desenhos e correspondências dos 213 materiais
