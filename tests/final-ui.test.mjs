@@ -543,6 +543,28 @@ assert.equal(ad.querySelector('[data-users-count="todos"]').textContent,"2","Fil
 await adminClick('[data-users-view="todos"]');
 assert.equal(ad.querySelectorAll("#admin-users-list .user-row").length,2,"Filtro Todos deve recuperar todas as contas.");
 assert.equal(ad.querySelectorAll("#admin-users-list .user-actions").length,2,"Ações devem permanecer em cada conta.");
+assert.equal(ad.querySelectorAll(".user-row .user-actions button").length,8);
+assert.equal(ad.querySelector("[data-user-mail] span").textContent,"E-mails");
+assert.equal(ad.querySelectorAll("[data-user-mail] svg").length,2);
+assert.doesNotMatch(ad.querySelector("#admin-users-list").textContent,/Avisos permitidos|Avisos desligados/);
+if(process.env.PET_EDITOR_SNAPSHOT){
+  const copy=ad.documentElement.cloneNode(true);
+  copy.querySelectorAll("script,link[rel=stylesheet],link[rel=manifest]").forEach(el=>el.remove());
+  const style=ad.createElement("style");
+  style.textContent=readFileSync("public/styles.css","utf8")+"\n"+visualCss;
+  copy.querySelector("head").append(style);
+  copy.querySelector("#toast")?.classList.remove("visible");
+  // Texto longo fictício para verificar quebra em telas estreitas.
+  copy.querySelector(".user-info strong").textContent="Pessoa com nome completo de teste";
+  copy.querySelector(".user-email").textContent="nome.de.teste.com.email.comprido@example.com";
+  mkdirSync("editor-screenshots",{recursive:true});
+  writeFileSync("editor-screenshots/users.html","<!doctype html>"+copy.outerHTML);
+}
+await adminClick('[data-user-mail="PET-ABCDEFAABBCC"]');
+assert.match(ad.querySelector("#modal-root").textContent,/E-mails de empréstimos/);
+assert.match(ad.querySelector("#modal-root").textContent,/Alertas de segurança da conta não são afetados/);
+assert.equal(ad.querySelector("#v2-confirm").textContent,"Permitir e-mails");
+await adminClick("#v2-cancel");
 await adminClick('[data-admin-tab="configuracoes"]');
 await wait(100);
 assert.equal(ad.querySelectorAll("#admin-settings-form .settings-toggle").length,4,"Checkboxes grandes devem dar lugar a quatro switches compactos.");

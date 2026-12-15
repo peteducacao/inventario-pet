@@ -71,3 +71,24 @@ try{
   await page.close();
  }
 }finally{await splashBrowser.close();}
+
+const usersBrowser=await chromium.launch({executablePath:process.env.CHROME_PATH||"/usr/bin/google-chrome",headless:true,args:["--no-sandbox"]});
+try{
+ const html=readFileSync("editor-screenshots/users.html","utf8");
+ for(const [width,height] of [[320,720],[360,800],[384,853],[414,896],[1366,768],[1920,1080]]){
+  const page=await usersBrowser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion:"reduce"});
+  await page.route("**/*",route=>route.abort());await page.setContent(html);
+  await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important}'});
+  await page.locator(".admin-user-group").first().scrollIntoViewIfNeeded();
+  const m=await page.locator(".user-row").evaluateAll(rows=>rows.map(row=>{
+    const r=row.getBoundingClientRect();
+    const buttons=Array.from(row.querySelectorAll(".user-actions button")).map(b=>{const rect=b.getBoundingClientRect();return {x:rect.x,right:rect.right,y:rect.y,width:rect.width,height:rect.height,overflow:b.scrollWidth-b.clientWidth};});
+    return {left:r.left,right:r.right,height:r.height,overflow:row.scrollWidth-row.clientWidth,buttons};
+  }));
+  assert.equal(m.length,2);
+  for(const row of m){assert.ok(row.overflow<=1,JSON.stringify({width,row}));assert.equal(row.buttons.length,4);for(const b of row.buttons){assert.ok(b.x>=row.left&&b.right<=row.right+1&&b.overflow<=1,JSON.stringify({width,row}));assert.ok(Math.abs(b.y-row.buttons[0].y)<=1);assert.ok(Math.abs(b.height-row.buttons[0].height)<=1);}}
+  await page.screenshot({path:"editor-screenshots/users-"+width+"x"+height+".png"});
+  console.log("USERS OK",width+"x"+height,"altura card:",m[0].height,"ações:",m[0].buttons.map(b=>b.width).join("/"));
+  await page.close();
+ }
+}finally{await usersBrowser.close();}
