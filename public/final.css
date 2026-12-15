@@ -268,7 +268,18 @@ body:not(.admin-mode) .site-footer{margin-top:35px}
 
 /* v3 — painel separado, carregamento estável e espaços compactos */
 body.catalog-loading #app{visibility:hidden}
-body.catalog-loading::after{content:"Carregando inventário…";position:fixed;inset:0;display:grid;place-items:center;background:#f5f8fb;color:#27516a;font-size:15px;font-weight:750;z-index:300}
+/* Tela inicial: o conjunto mantém proporções em qualquer tamanho de janela. */
+.inventory-loading{display:none}
+body.catalog-loading .inventory-loading{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:#f3f6f9;box-sizing:border-box;padding:24px;overflow:auto}
+.inventory-loading-content{display:flex;flex-direction:column;align-items:center;text-align:center;width:min(100%,360px);min-width:0;gap:0;color:#0d2e46}
+.inventory-loading-art{display:block;width:164px;height:auto;max-width:58%;filter:drop-shadow(0 9px 10px #0d2e461b);margin:0 0 20px}
+.inventory-loading-content h1{font-size:clamp(19px,5.5vw,24px);font-weight:800;letter-spacing:-.55px;line-height:1.25;margin:0 0 18px}
+.inventory-loading-track{height:7px;width:min(100%,205px);border-radius:99px;background:#d5dfe7;overflow:hidden;margin:0 auto 13px}
+.inventory-loading-track span{display:block;width:48%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#09c5ac,#008c85);animation:inventory-loading-sweep 1.4s ease-in-out infinite}
+.inventory-loading-content p{font-size:13px;line-height:1.4;color:#61788d;margin:0}
+@keyframes inventory-loading-sweep{0%{transform:translateX(-105%)}100%{transform:translateX(215%)}}
+@media(prefers-reduced-motion:reduce){.inventory-loading-track span{animation:none;transform:translateX(55%)}}
+@media(max-height:340px){.inventory-loading-art{width:102px;margin-bottom:10px}.inventory-loading-content h1{margin-bottom:12px}.inventory-loading-track{margin-bottom:8px}}
 body[data-admin-route="true"] #app,body[data-admin-route="true"] #public-nav-overlay{display:none!important}
 body[data-admin-route="true"]{background:#eff5f8}
 body[data-admin-route="true"] #admin-stage.admin-loading[hidden]{display:grid!important;place-items:center;min-height:100dvh}

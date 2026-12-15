@@ -42,3 +42,32 @@ try{
  }
 }finally{await browser.close();}
 writeFileSync("editor-screenshots/metrics.json",JSON.stringify(results,null,2));
+
+// Capturas da tela de carregamento real, sem acesso à rede nem dados da produção.
+const splashBrowser=await chromium.launch({executablePath:process.env.CHROME_PATH||"/usr/bin/google-chrome",headless:true,args:["--no-sandbox"]});
+try{
+ const splashHtml=readFileSync("public/index.html","utf8").replace(/<script\b[^>]*><\/script>/g,"").replace(/<link\b[^>]*rel="stylesheet"[^>]*>/g,"").replace("</head>","<style>"+readFileSync("public/styles.css","utf8")+"\n"+readFileSync("public/final.css","utf8")+"</style></head>");
+ let desktopWidth;
+ for(const [width,height] of [[320,720],[384,853],[768,1024],[1366,768],[1920,1080],[853,384]]){
+  const page=await splashBrowser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion:"reduce"});
+  await page.route("**/*",route=>route.abort());
+  await page.setContent(splashHtml);
+  const m=await page.evaluate(()=>{
+   const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};
+   return {art:rect(".inventory-loading-art"),content:rect(".inventory-loading-content"),track:rect(".inventory-loading-track"),screen:rect("#inventory-loading"),app:getComputedStyle(document.querySelector("#app")).visibility};
+  });
+  assert.equal(m.screen.width,width);assert.equal(m.screen.height,height);
+  assert.equal(m.app,"hidden");
+  assert.ok(Math.abs(m.content.x+m.content.width/2-width/2)<=1);
+  assert.ok(Math.abs(m.content.y+m.content.height/2-height/2)<=1);
+  assert.ok(m.content.width<=360&&m.art.width<=164&&m.track.width<=205);
+  assert.ok(Math.abs(m.art.width/m.art.height-200/188)<.03);
+  if(width>=1366){if(desktopWidth)assert.equal(m.art.width,desktopWidth);desktopWidth=m.art.width;}
+  await page.screenshot({path:"editor-screenshots/loading-"+width+"x"+height+".png"});
+  await page.evaluate(()=>document.body.classList.remove("catalog-loading"));
+  assert.equal(await page.locator("#inventory-loading").isVisible(),false);
+  assert.equal(await page.locator("#app").evaluate(el=>getComputedStyle(el).visibility),"visible");
+  console.log("LOADING OK",width+"x"+height,"ícone:",m.art.width+"x"+m.art.height,"conteúdo:",m.content.width,"barra:",m.track.width);
+  await page.close();
+ }
+}finally{await splashBrowser.close();}
