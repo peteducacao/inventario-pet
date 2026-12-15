@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
 import {JSDOM,VirtualConsole} from "jsdom";
 
 const identitySource=readFileSync("public/identity-ui.js","utf8");
@@ -791,6 +791,15 @@ assert.equal(ad.querySelector("#i-available").value,"15");
 assert.ok(ad.querySelector("#i-photo"));
 assert.equal(ad.querySelector("#i-variation-family"),null);
 assert.equal(ad.querySelector("#i-has-link").textContent,"Sim");
+if(process.env.PET_EDITOR_SNAPSHOT){
+  const copy=ad.documentElement.cloneNode(true);
+  copy.querySelectorAll("script,link[rel=stylesheet],link[rel=manifest]").forEach(el=>el.remove());
+  const style=ad.createElement("style");
+  style.textContent=readFileSync("public/styles.css","utf8")+"\n"+visualCss;
+  copy.querySelector("head").append(style);
+  mkdirSync("editor-screenshots",{recursive:true});
+  writeFileSync("editor-screenshots/editor.html","<!doctype html>"+copy.outerHTML);
+}
 await adminClick("#modal-root [data-close]");
 // Regressão: selecionar semelhantes em Vínculos deve subir os candidatos e contar
 // todos os escolhidos, ainda que a pesquisa continue filtrada.
