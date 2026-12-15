@@ -79,8 +79,14 @@ function build(isAdmin,alreadyAdmin=false,identityLoggedIn=true,returningFromAdm
       if(!adminAuthenticated){status=401;body={error:"Entre no painel administrativo."};}
       else if(init.method==="POST"){
         const payload=JSON.parse(init.body||"{}");
-        const category={id:99998,nome:payload.nome,arquivada:0,visivel_visitante:Number(payload.visivel_visitante),ordem:3,permitir_petianos:1,permitir_visitantes:1};
-        fullAdmin.categorias.push(category);
+        if(payload.acao==="ordenar"){
+          const positions=new Map(payload.ordem.map((id,i)=>[Number(id),i]));
+          for(const c of fullAdmin.categorias)if(positions.has(c.id))c.ordem=positions.get(c.id);
+          fullAdmin.categorias.sort((a,b)=>a.ordem-b.ordem||a.nome.localeCompare(b.nome,"pt-BR"));
+        }else if(payload.acao==="criar"){
+          const category={id:99998,nome:payload.nome,arquivada:0,visivel_visitante:Number(payload.visivel_visitante),ordem:0,permitir_petianos:1,permitir_visitantes:1};
+          fullAdmin.categorias.unshift(category);
+        }
         body={ok:true};
       }else body={categorias:fullAdmin.categorias.map(c=>({...c}))};
     }else if(path==="/api/login"){adminAuthenticated=true;body={ok:true};}
@@ -656,6 +662,15 @@ ad.querySelector("#cat-name").value="Tecidos";
 ad.querySelector("#cat-public").checked=false;
 await adminClick('#category-form button[type="submit"]');
 assert.match(ad.querySelector("#v2-category-list").textContent,/Tecidos/,"Categoria criada deve aparecer no Admin.");
+const categoryRowIds=()=>Array.from(ad.querySelectorAll("#v2-category-list [data-category-id]"),el=>Number(el.dataset.categoryId));
+assert.equal(categoryRowIds()[0],99998,"Preparar ordem inicialmente não alfabética.");
+await adminClick("#v2-category-sort-az");
+assert.deepEqual(categoryRowIds(),[1,2,3,99998],"Ordenação A–Z precisa incluir categorias vazias e persistir a nova ordem.");
+assert.deepEqual(fullAdmin.categorias.map(c=>c.id),[1,2,3,99998],"A ordem deve ser salva no servidor, não só na tela.");
+await adminClick('[data-admin-tab="painel"]');
+await adminClick('[data-admin-tab="categorias"]');
+assert.deepEqual(categoryRowIds(),[1,2,3,99998],"A ordem deve permanecer ao voltar à aba.");
+assert.ok(ad.querySelector('[data-cat-up="99998"]'),"Setas manuais continuam disponíveis.");
 await adminClick('[data-admin-tab="materiais"]');
 // Simular painel com snapshot anterior ao cadastro: o editor precisa ler o servidor.
 aw.__adminTestState.admin={...aw.__adminTestState.admin,categorias:aw.__adminTestState.admin.categorias.filter(c=>c.id!==99998)};

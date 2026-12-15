@@ -1211,3 +1211,7 @@ body:not(.admin-mode) .inventory-section .catalog-numbers-presence .catalog-pres
 .profile-notification-note{font-size:11px;line-height:1.5;color:#647c8d;margin:0}
 .profile-notification-status{font-size:12px;color:#16806d;min-height:16px}
 .profile-notification-back{align-self:stretch;min-height:42px}
+
+/* Ordenação de categorias: ação secundária compacta, sem apertar os botões principais. */
+.category-order-tools{display:flex;justify-content:flex-end;align-items:center;margin:0 0 12px;gap:8px}
+.category-order-tools .small-button{min-height:36px;white-space:nowrap}

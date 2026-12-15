@@ -798,6 +798,7 @@ function adminCategories(root){
   };
   root.innerHTML='<section class="admin-panel"><div class="admin-section-head"><div><h2>Categorias</h2><p>Organize e defina quem pode acessar cada categoria.</p></div>'+
     '<div class="buttons"><button class="outline-button" type="button" id="v2-category-backup" title="Localizar a importação de backup JSON">Restaurar backup JSON</button><button class="primary-button" id="v2-new-category" type="button">'+iconSvg("plus",16)+' Nova categoria</button></div></div>'+
+    '<div class="category-order-tools"><button class="outline-button small-button" type="button" id="v2-category-sort-az" '+(cats.length<2?'disabled':'')+'>Ordenar A–Z</button></div>'+
     '<div class="category-list" id="v2-category-list">'+cats.map((cat,i)=>
     '<div class="category-row" data-category-id="'+cat.id+'" draggable="true"><span class="drag-handle">'+iconSvg("grip")+'</span>'+
     '<strong>'+esc(cat.nome)+'</strong><small>'+itemCounts(cat)+'</small>'+
@@ -809,6 +810,14 @@ function adminCategories(root){
     '<button type="button" class="square-action danger" data-cat-delete="'+cat.id+'" aria-label="Excluir categoria e seus materiais">'+iconSvg("trash")+'</button></div></div>').join("")+'</div>'+
     '</section>';
   $("#v2-new-category").onclick=()=>editCategory();
+  $("#v2-category-sort-az").onclick=async()=>{
+    const button=$("#v2-category-sort-az");
+    const orderedCats=[...cats].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR",{sensitivity:"base",numeric:true})||Number(a.id)-Number(b.id));
+    if(orderedCats.every((cat,i)=>cat.id===cats[i].id)){toast("Categorias já estão em ordem alfabética.");return;}
+    button.disabled=true;
+    try{await commitCategoryOrder(orderedCats.map(cat=>cat.id));}
+    finally{button.disabled=false;}
+  };
   $("#v2-category-backup").onclick=()=>{
     selectAdminTab("configuracoes");
     const button=$("#v2-backup-import");if(button){button.scrollIntoView({behavior:"smooth",block:"center"});button.focus();}
