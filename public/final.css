@@ -1105,3 +1105,24 @@ body:not(.admin-mode) .inventory-section .catalog-numbers-presence .catalog-pres
 .material-edit-row{cursor:pointer}
 .material-edit-row .loan-audience-control,.material-edit-row .material-actions{cursor:default}
 @media(hover:hover) and (pointer:fine){.material-edit-row:hover{border-color:#9bcfc9}}
+
+/* Localização: sugestões compactas, foto opcional e visualizador independente. */
+.location-editor{margin:0 0 14px;min-width:0}
+.location-editor>.field{margin-bottom:6px}
+.location-suggestions{display:flex;flex-direction:column;border:1px solid #d8e9e7;background:#fff;border-radius:10px;overflow:hidden;max-height:180px;overflow-y:auto;margin:0 0 8px}
+.location-suggestions[hidden],.location-attachment-actions[hidden],.location-attachment-preview[hidden],.location-attachment-editor input[hidden]{display:none!important}
+.location-suggestion{border:0;border-bottom:1px solid #edf3f3;background:white;text-align:left;padding:10px 12px;font:inherit;color:#285362;overflow-wrap:anywhere}
+.location-suggestion:last-child{border-bottom:0}
+.location-suggestion:hover,.location-suggestion:focus-visible{background:#e8f6f3}
+.location-attachment-editor{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.location-attachment-actions{display:flex;gap:8px;flex-wrap:wrap}
+.location-attachment-preview{display:flex;gap:10px;align-items:center;width:100%;border:1px solid #dce9eb;border-radius:10px;padding:8px}
+.location-attachment-preview img{width:64px;height:56px;object-fit:contain;border-radius:6px;background:#f3f7f7}
+.location-attachment-preview>div{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:6px;font-size:12px}
+.location-attachment-link{display:inline-flex;align-items:center;gap:5px;background:none;border:0;color:#127e75;font:inherit;font-size:13px;font-weight:700;padding:8px 0 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.location-variant-row{min-width:0}
+.variant-location-link{margin-left:12px;padding:4px 0 8px}
+.location-photo-modal .modal-header{justify-content:flex-end;padding:10px 12px 4px}
+.location-photo-modal .modal-header>div{display:none}
+.location-photo-body{padding:8px 12px 12px;display:flex;align-items:center;justify-content:center}
+.location-photo-body img{display:block;max-width:100%;max-height:75dvh;object-fit:contain;border-radius:8px}

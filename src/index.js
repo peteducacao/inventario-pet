@@ -71,6 +71,7 @@ function validateItem(data) {
     categoria_id: requireId(data.categoria_id),
     nome: str(data.nome, 140),
     localizacao: str(data.localizacao, 200),
+    localizacao_foto: String(data.localizacao_foto??""),
     modo_estoque: data.modo_estoque === "disponibilidade" ? "disponibilidade" : "quantidade",
     imagem: str(data.imagem, 110000),
     patrimonio: str(data.patrimonio, 160),
@@ -90,17 +91,18 @@ function validateItem(data) {
     permitir_visitantes: data.permitir_visitantes===undefined?(data.permitir_emprestimos===undefined?1:Number(!!data.permitir_emprestimos)):Number(!!data.permitir_visitantes),
     permitir_emprestimos: (data.permitir_petianos===undefined && data.permitir_visitantes===undefined)?(data.permitir_emprestimos===undefined?1:Number(!!data.permitir_emprestimos)):Number(!!(data.permitir_petianos||data.permitir_visitantes))
   };
+  if(x.localizacao_foto && (x.localizacao_foto.length>110000 || !/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(x.localizacao_foto))) throw new Error("O anexo da localização deve ser uma foto válida.");
   if (!x.nome) throw new Error("Informe o nome do material.");
   if ([x.quantidade, x.em_uso].some(n => !Number.isSafeInteger(n) || n < 0 || n > 1000000)) throw new Error("Confira as quantidades.");
   if (x.em_uso > x.quantidade) throw new Error("Em uso não pode ultrapassar a quantidade total.");
   if (x.imagem && !(/^\/img\/[a-zA-Z0-9_.-]+\.(svg|webp|jpg|jpeg|png)$/.test(x.imagem) || /^https:\/\//.test(x.imagem) || /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(x.imagem))) throw new Error("A imagem deve ser uma foto válida.");
   return x;
 }
-const fields = ["categoria_id","nome","localizacao","modo_estoque","imagem","patrimonio","identificacao","quantidade","em_uso","com_defeito","mostrar_quantidade","mostrar_em_uso","mostrar_defeito","descricao_defeito","observacoes","unidade","visivel_visitante","grupo_variacoes","permitir_emprestimos","permitir_petianos","permitir_visitantes"];
-const names = { categoria_id:"Categoria",nome:"Nome",localizacao:"Localização na sala",modo_estoque:"Controle de estoque",imagem:"Fotografia",patrimonio:"Patrimônio",identificacao:"Identificação",quantidade:"Quantidade",em_uso:"Em uso",com_defeito:"Com defeito",mostrar_quantidade:"Exibição da quantidade",mostrar_em_uso:"Exibição de em uso",mostrar_defeito:"Exibição de defeitos",descricao_defeito:"Descrição dos defeitos",observacoes:"Observações",unidade:"Unidade",visivel_visitante:"Exibição para visitantes",grupo_variacoes:"Família de variações",permitir_emprestimos:"Empréstimos",permitir_petianos:"Retirada para PETianes",permitir_visitantes:"Retirada para visitantes" };
+const fields = ["categoria_id","nome","localizacao","localizacao_foto","modo_estoque","imagem","patrimonio","identificacao","quantidade","em_uso","com_defeito","mostrar_quantidade","mostrar_em_uso","mostrar_defeito","descricao_defeito","observacoes","unidade","visivel_visitante","grupo_variacoes","permitir_emprestimos","permitir_petianos","permitir_visitantes"];
+const names = { categoria_id:"Categoria",nome:"Nome",localizacao:"Localização na sala",localizacao_foto:"Anexo da localização",modo_estoque:"Controle de estoque",imagem:"Fotografia",patrimonio:"Patrimônio",identificacao:"Identificação",quantidade:"Quantidade",em_uso:"Em uso",com_defeito:"Com defeito",mostrar_quantidade:"Exibição da quantidade",mostrar_em_uso:"Exibição de em uso",mostrar_defeito:"Exibição de defeitos",descricao_defeito:"Descrição dos defeitos",observacoes:"Observações",unidade:"Unidade",visivel_visitante:"Exibição para visitantes",grupo_variacoes:"Família de variações",permitir_emprestimos:"Empréstimos",permitir_petianos:"Retirada para PETianes",permitir_visitantes:"Retirada para visitantes" };
 function changes(before, after) {
   if (!before) return "Material cadastrado";
-  const diffs = fields.filter(key => String(before[key] ?? "") !== String(after[key] ?? "")).map(key => key === "imagem" ? "Fotografia atualizada" : names[key] + ": " + str(before[key] ?? "—", 42) + " → " + str(after[key] ?? "—", 42));
+  const diffs = fields.filter(key => String(before[key] ?? "") !== String(after[key] ?? "")).map(key => key === "imagem" ? "Fotografia atualizada" : key === "localizacao_foto" ? (after[key]?"Anexo da localização atualizado":"Anexo da localização removido") : names[key] + ": " + str(before[key] ?? "—", 42) + " → " + str(after[key] ?? "—", 42));
   return diffs.join(" | ") || "Cadastro confirmado";
 }
 const isPETiano = user => user?.papel === "petiano" && !!user.login && !user.must_change_password;
@@ -117,7 +119,7 @@ async function catalog(db, isAdmin = false, member = false) {
   let cats = await results(db, "SELECT id,nome,ordem,visivel_visitante,arquivada,permitir_emprestimos,permitir_petianos,permitir_visitantes FROM categorias ORDER BY ordem,nome");
   // A API pública tem lista explícita de campos. Novas colunas privadas do D1
   // não podem ser expostas automaticamente por um SELECT *.
-  const publicFields="id,categoria_id,nome,imagem,patrimonio,identificacao,quantidade,em_uso,com_defeito,mostrar_quantidade,mostrar_em_uso,mostrar_defeito,descricao_defeito,observacoes,unidade,visivel_visitante,grupo_variacoes,permitir_emprestimos,permitir_petianos,permitir_visitantes,import_key,arquivado,ultima_alteracao,modo_estoque"+(member?",localizacao":"");
+  const publicFields="id,categoria_id,nome,imagem,patrimonio,identificacao,quantidade,em_uso,com_defeito,mostrar_quantidade,mostrar_em_uso,mostrar_defeito,descricao_defeito,observacoes,unidade,visivel_visitante,grupo_variacoes,permitir_emprestimos,permitir_petianos,permitir_visitantes,import_key,arquivado,ultima_alteracao,modo_estoque"+(member?",localizacao,CASE WHEN localizacao_foto<>'' THEN 1 ELSE 0 END AS tem_localizacao_foto":"");
   let items = await results(db, isAdmin ? "SELECT * FROM componentes ORDER BY nome COLLATE NOCASE" : "SELECT "+publicFields+" FROM componentes WHERE arquivado=0 ORDER BY nome COLLATE NOCASE");
   if(isAdmin)items=items.filter(item=>!isFilamentMirror(item));
   if (!isAdmin) {
@@ -157,6 +159,7 @@ async function listVariationGroups(db) {
 }
 async function state(db) {
   const data = await catalog(db, true);
+  data.localizacoes_salvas=await results(db,"SELECT nome FROM localizacoes_salvas ORDER BY nome COLLATE NOCASE");
   // Histórico concluído limitado para a tela, mas reservas e empréstimos abertos
   // nunca podem desaparecer atrás de milhares de registros antigos.
   data.reservas = await results(db, "SELECT r.*, c.nome AS componente_nome, u.email AS email_conta FROM reservas r LEFT JOIN componentes c ON c.id=r.componente_id LEFT JOIN usuarios u ON u.id=r.usuario_id WHERE r.status NOT IN ('devolvida','recusada','cancelada') OR r.id IN (SELECT id FROM reservas WHERE status IN ('devolvida','recusada','cancelada') ORDER BY solicitado_em DESC, id DESC LIMIT 1500) ORDER BY r.solicitado_em DESC, r.id DESC");
@@ -232,6 +235,13 @@ async function processRequest(req, env, ctx) {
     const sql="SELECT f.id,f.cor,f.hexadecimal,f.quantidade,f.ordem,f.atualizado_em,f.visivel_visitante,f.permitir_emprestimos,f.permitir_petianos,f.permitir_visitantes,f.componente_id,c.em_uso,c.com_defeito,cat.id AS categoria_id,cat.permitir_emprestimos AS categoria_permite,cat.permitir_petianos AS categoria_petianos,cat.permitir_visitantes AS categoria_visitantes FROM filamentos f JOIN componentes c ON c.id=f.componente_id JOIN categorias cat ON cat.id=c.categoria_id WHERE c.arquivado=0 AND cat.arquivada=0"+(member?"":" AND f.visivel_visitante=1 AND cat.visivel_visitante=1")+" ORDER BY f.ordem,f.cor COLLATE NOCASE";
     const filamentos=await results(db,sql);
     return j({ok:true,filamentos});
+  }
+  if (path === "/api/location-attachment" && method === "GET") {
+    if(!isPETiano(await currentIdentity(req,db)))return bad("Anexo exclusivo de PETianes.",403);
+    const id=requireId(url.searchParams.get("id"));
+    const item=await db.prepare("SELECT c.localizacao_foto AS foto FROM componentes c JOIN categorias cat ON cat.id=c.categoria_id WHERE c.id=? AND c.arquivado=0 AND cat.arquivada=0").bind(id).first();
+    if(!item?.foto)return bad("Anexo não encontrado.",404);
+    return j({foto:item.foto},200,{"cache-control":"private, no-store"});
   }
   if (path === "/api/availability" && method === "GET") {
     const id = requireId(url.searchParams.get("id")), a = url.searchParams.get("inicio"), b = url.searchParams.get("fim");
@@ -520,6 +530,7 @@ async function processRequest(req, env, ctx) {
     if (id && !old) return bad("Material não encontrado.",404);
     // Clientes antigos não apagam configurações novas ao editar.
     if(old && body.localizacao === undefined)item.localizacao=old.localizacao||"";
+    if(old && body.localizacao_foto === undefined)item.localizacao_foto=old.localizacao_foto||"";
     if(old && body.modo_estoque === undefined)item.modo_estoque=old.modo_estoque||"quantidade";
     if(item.modo_estoque==="disponibilidade" && body.disponibilidade!==undefined){
       if(!["disponivel","indisponivel"].includes(body.disponibilidade))return bad("Informe a disponibilidade do material.");
@@ -846,6 +857,11 @@ async function processRequest(req, env, ctx) {
         .bind(c.id,str(c.nome,80),Number(c.ordem)||0,c.visivel_visitante===undefined?1:(c.visivel_visitante?1:0),c.arquivada?1:0,c.permitir_emprestimos===undefined?(c.nome==="Filamentos"?0:1):(c.permitir_emprestimos?1:0),c.permitir_petianos===undefined?(c.permitir_emprestimos===undefined?(c.nome==="Filamentos"?0:1):Number(!!c.permitir_emprestimos)):Number(!!c.permitir_petianos),c.permitir_visitantes===undefined?(c.permitir_emprestimos===undefined?(c.nome==="Filamentos"?0:1):Number(!!c.permitir_emprestimos)):Number(!!c.permitir_visitantes)));
     }
     ops.push(db.prepare("INSERT OR IGNORE INTO categorias(nome,ordem,visivel_visitante,arquivada,permitir_emprestimos,permitir_petianos,permitir_visitantes) SELECT 'Filamentos',COALESCE(MAX(ordem),0)+1,1,0,0,0,0 FROM categorias"));
+    if(Array.isArray(b.localizacoes_salvas)){
+      if(b.localizacoes_salvas.length>10000)return bad("Lista de localizações muito grande.");
+      ops.push(db.prepare("DELETE FROM localizacoes_salvas"));
+      for(const loc of b.localizacoes_salvas){const nome=str(loc?.nome,200);if(nome)ops.push(db.prepare("INSERT OR IGNORE INTO localizacoes_salvas(nome) VALUES(?)").bind(nome));}
+    }
     const materialFields=[...fields,"arquivado","import_key"];
     for (const raw of b.componentes){
       const damaged=Math.max(0,Number(raw.com_defeito||0));
