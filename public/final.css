@@ -1141,7 +1141,7 @@ body:not(.admin-mode) .inventory-section .catalog-numbers-presence .catalog-pres
 .item-edit-modal .item-editor-essentials .field{gap:4px;margin-bottom:8px}
 .item-edit-modal #i-stock-quantity{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end}
 .item-edit-modal #i-stock-quantity .field{margin:0;min-width:0;gap:4px}
-.item-edit-modal #i-stock-quantity label{display:flex;flex-direction:column;justify-content:flex-end;min-height:26px;line-height:1.15;font-size:11px}
+.item-edit-modal #i-stock-quantity label{display:flex;flex-direction:column;justify-content:flex-start;min-height:26px;line-height:1.15;font-size:11px}
 .item-edit-modal #i-stock-quantity label small{font-size:9px;font-weight:600;line-height:1.1}
 .item-edit-modal #i-stock-quantity .stepper,.item-edit-modal #i-stock-quantity #i-available{height:38px;min-height:38px;box-sizing:border-box}
 .item-edit-modal #i-stock-quantity .stepper input{min-height:0;height:100%;width:0;padding:0 2px;font-size:13px;appearance:textfield}

@@ -9,6 +9,9 @@ try{
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
   await page.route("**/*",route=>route.abort());
   await page.setContent(html);
+  await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important}'});
+  await page.locator('#toast').evaluate(el=>el.classList.remove('visible'));
+  await page.waitForTimeout(200);
   const metrics=await page.evaluate(()=>{
    const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom,right:r.right};};
    const controls=["#i-stock-quantity .field:nth-child(1) .stepper","#i-stock-quantity .field:nth-child(2) .stepper","#i-available"].map(rect);
