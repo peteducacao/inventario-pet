@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Inventário PET">
 <link rel="stylesheet" href="/styles.css?v=20261107-grupos-diretos-v25">
-<link rel="stylesheet" href="/final.css?v=20261215-editor-compacto-v8">
+<link rel="stylesheet" href="/final.css?v=20261215-loading-v9">
 <script defer src="/photo-editor.js?v=20261107-editor-fotos-v1"></script>
 <script defer src="/excel-export.js?v=20261107-excel-v1"></script>
 <script defer src="/app.js?v=20261215-editor-compacto-v8"></script>
@@ -22,6 +22,23 @@
 <script defer src="/admin-stage.js?v=20261215-localizacao-v7"></script>
 </head>
 <body class="catalog-loading">
+<div id="inventory-loading" class="inventory-loading" role="status" aria-live="polite">
+  <div class="inventory-loading-content">
+    <svg class="inventory-loading-art" viewBox="0 0 200 188" width="164" height="154" fill="none" aria-hidden="true">
+      <defs><linearGradient id="loading-mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07c9ae"/><stop offset="1" stop-color="#008879"/></linearGradient></defs>
+      <rect x="66" y="9" width="123" height="116" rx="35" fill="#d8eeed"/>
+      <path d="M18 62Q15 57 25 55H174Q181 55 181 66V139Q181 150 168 151Q133 142 100 166Q67 142 32 151Q18 151 18 139Z" fill="#0d2e46"/>
+      <path d="M18 137Q63 123 100 153Q137 123 181 137V149Q181 160 168 158Q129 148 100 172Q71 148 32 158Q18 160 18 149Z" fill="url(#loading-mint)"/>
+      <path d="M100 61Q69 37 35 45Q28 47 28 57V137Q68 126 100 151Q132 126 172 137V57Q172 47 164 45Q130 37 100 61Z" fill="#fff" stroke="#0d2e46" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M118 44Q118 38 123 38H137Q142 38 142 44V69L130 59L118 69Z" fill="url(#loading-mint)"/>
+      <path d="m57 81 6 6 10-11m-16 25 6 6 10-11m-16 25 6 6 10-11" stroke="#08a991" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M91 82h39M91 102h49M91 122h34" stroke="#c5d0da" stroke-width="7" stroke-linecap="round"/>
+    </svg>
+    <h1>Carregando inventário...</h1>
+    <div class="inventory-loading-track" aria-hidden="true"><span></span></div>
+    <p>Preparando materiais e categorias</p>
+  </div>
+</div>
 <div id="app">
 <header class="topbar">
   <div class="shell topbar-inner">

@@ -30,3 +30,7 @@ assert.match(final,/stock\(selected\)===0/);
 assert.match(final,/free===0\?"empty":""/);
 assert.match(final,/data-start-reservation="1".*free===0/);
 console.log("PWA E ESTOQUE OK: app instalável, sem status azul e bloqueio de estoque zero.");
+
+for(const p of ["public/index.html","public/emprestimos/index.html"]){const html=read(p);assert.match(html,/id="inventory-loading".*role="status"/);assert.match(html,/Preparando materiais e categorias/);assert.match(html,/class="inventory-loading-art"/);}
+assert.match(read("public/final.css"),/body\.catalog-loading \.inventory-loading\{/);
+assert.match(read("public/app.js"),/finally\{document\.body\.classList\.remove\("catalog-loading"\)/);
