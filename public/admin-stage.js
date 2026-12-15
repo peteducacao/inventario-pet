@@ -439,11 +439,12 @@ function adminViewMaterial(id){
   openModal(x.nome,"",'<div class="modal-main"><div class="photo-editor">'+
     '<div class="photo-editor-preview">'+(image?'<img src="'+attr(image)+'" alt="'+attr(x.nome)+'">':"")+'</div>'+
     '<div><strong>'+esc(nameCategory(x.categoria_id))+'</strong><p>'+(x.patrimonio?'Patrimônio: '+esc(x.patrimonio):'Sem patrimônio')+'</p><p>'+(x.modo_estoque==="disponibilidade"?(stock(x)>0?"Disponível":"Indisponível"):x.quantidade+' total · '+x.em_uso+' em uso · '+stock(x)+' disponível')+'</p></div></div>'+
-    materialLocationMarkup(x.localizacao)+
+    materialLocationMarkup(x.localizacao,!!x.localizacao_foto)+
     (x.observacoes?'<p class="notice">'+esc(x.observacoes)+'</p>':"")+
 
     '<p style="font-size:11px;color:#7e91a2">Última alteração: '+niceDate(x.ultima_alteracao)+'</p>'+
     '<div class="modal-footer" style="border:0;padding:14px 0 0"><button type="button" class="secondary-button" id="v2-view-close">Fechar</button><button type="button" class="primary-button" id="v2-view-edit">Editar</button></div></div>');
+  wireLocationAttachment(x,true);
   $("#v2-view-close").onclick=closeModal;
   $("#v2-view-edit").onclick=()=>adminItemEditor(id);
 }

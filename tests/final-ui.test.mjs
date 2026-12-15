@@ -163,7 +163,7 @@ function build(isAdmin,alreadyAdmin=false,identityLoggedIn=true,returningFromAdm
     return {ok:status<400,status,json:async()=>body};
   };
   if(returningFromAdmin)w.sessionStorage.setItem("pet_check_identity_after_admin","1");
-  w.eval(scripts+"\nwindow.__pageButtons=pageButtons;window.__adminTestState=state;window.__publicTestUI=UI;window.__finalRender=finalRender;window.__finalCard=finalCard;window.__openPhoto=openPhoto;window.__materialLocationMarkup=materialLocationMarkup;");
+  w.eval(scripts+"\nwindow.__pageButtons=pageButtons;window.__adminTestState=state;window.__publicTestUI=UI;window.__finalRender=finalRender;window.__finalCard=finalCard;window.__openPhoto=openPhoto;window.__materialLocationMarkup=materialLocationMarkup;window.__locationSuggestions=locationSuggestions;window.__openLocationAttachment=openLocationAttachment;");
   const click=async(sel)=>{
     const el=d.querySelector(sel);
     assert.ok(el,"Controle ausente: "+sel);
@@ -277,6 +277,15 @@ assert.ok(locationPreview.querySelector(".material-location-icon svg"));
 assert.equal(locationPreview.querySelector(".material-location-copy p").textContent,"Armário 02 — Prateleira 03");
 locationPreview.innerHTML=w.__materialLocationMarkup("");
 assert.equal(locationPreview.querySelector(".material-location-empty").textContent,"Localização não informada");
+assert.equal(locationPreview.querySelector("[data-location-attachment]"),null);
+locationPreview.innerHTML=w.__materialLocationMarkup("Armário 02",true);
+assert.equal(locationPreview.querySelector("[data-location-attachment]").textContent,"Ver anexo");
+assert.deepEqual(Array.from(w.__locationSuggestions("armario",["Armário 02","Gaveta","armário 02"])),["Armário 02"]);
+assert.deepEqual(Array.from(w.__locationSuggestions("prateleira 03",["Armário 02 — Prateleira 03","Gaveta"])),["Armário 02 — Prateleira 03"]);
+w.__openLocationAttachment({localizacao_foto:"data:image/png;base64,aGVsbG8="},true);
+assert.ok(d.querySelector(".location-photo-body img"));
+assert.ok(d.querySelector(".location-photo-modal [data-close]"));
+await click("#modal-root [data-close]");
 const stockPreview=d.createElement("div");
 stockPreview.innerHTML=w.__finalCard({...one,grupo_variacoes:"",modo_estoque:"disponibilidade"});
 assert.equal(stockPreview.querySelector(".catalog-presence-label").textContent,"Disponível");
@@ -763,6 +772,9 @@ assert.equal(ad.querySelectorAll("#i-loan-audience option").length,2,"Apenas PET
 assert.equal(ad.querySelector("#i-loan-audience").value,"visitantes");
 assert.equal(ad.querySelector("#i-available").value,"15");
 assert.ok(ad.querySelector("#i-location").compareDocumentPosition(ad.querySelector("#i-has-link")) & aw.Node.DOCUMENT_POSITION_FOLLOWING);
+assert.ok(ad.querySelector("#i-location-camera").hasAttribute("capture"));
+assert.equal(ad.querySelector("#i-location-preview").hidden,true);
+assert.equal(ad.querySelector("#i-location-camera").required,false);
 const modeControl=ad.querySelector("#i-stock-mode");
 assert.equal(modeControl.value,"quantidade");
 modeControl.value="disponibilidade";modeControl.onchange();

@@ -248,7 +248,12 @@ function itemEditor(id){
     '<div class="item-editor-intro"><strong>Edição rápida</strong><span>Altere nome ou estoque e salve. Outras opções ficam recolhidas abaixo.</span></div>'+
     '<div class="field-grid">'+inputField("i-name","Nome do material *",x?.nome||"",{required:true})+
       selectField("i-category","Categoria",categories,x?.categoria_id||categories[0].value)+'</div>'+
-    inputField("i-location","Localização na sala",x?.localizacao||"",{max:200,placeholder:"Ex.: Armário 02 — Prateleira 03"})+
+    '<div class="location-editor">'+inputField("i-location","Localização na sala",x?.localizacao||"",{max:200,placeholder:"Ex.: Armário 02 — Prateleira 03"})+
+    '<div id="i-location-suggestions" class="location-suggestions" hidden></div>'+
+    '<div class="location-attachment-editor"><input id="i-location-camera" type="file" accept="image/*" capture="environment" hidden><input id="i-location-file" type="file" accept="image/*" hidden>'+
+    '<button type="button" id="i-location-add" class="outline-button small-button">Anexar foto do local (opcional)</button>'+
+    '<div id="i-location-actions" class="location-attachment-actions" hidden><button type="button" id="i-location-take" class="outline-button small-button">Tirar foto</button><button type="button" id="i-location-choose" class="outline-button small-button">Galeria</button></div>'+
+    '<div id="i-location-preview" class="location-attachment-preview" hidden><img alt="Foto do local"><div><strong>Foto do local anexada</strong><button type="button" id="i-location-remove" class="outline-button small-button">Remover</button></div></div></div></div>'+
     '<div class="item-link-indicator"><strong>Possui vínculo?</strong> <span id="i-has-link">'+(family?'Sim':'Não')+'</span></div>'+
     '<section class="item-editor-essentials" aria-labelledby="item-editor-stock-title">'+
       '<h3 id="item-editor-stock-title">Estoque</h3>'+
@@ -289,7 +294,31 @@ function itemEditor(id){
     '<div class="modal-footer item-editor-savebar"><button type="button" class="secondary-button" id="i-cancel">Cancelar</button>'+
       '<button type="submit" class="primary-button" id="i-save">'+(x?"Salvar alterações":"Cadastrar material")+'</button></div></form>';
   openModal(x?"Editar material":"Adicionar material","",body,{size:"wide item-edit-modal"});
-  let image=x?.imagem||"";
+  let image=x?.imagem||"",locationPhoto=x?.localizacao_foto||"";
+  const loc=$("#i-location"),suggestions=$("#i-location-suggestions"),preview=$("#i-location-preview"),actions=$("#i-location-actions");
+  const savedLocations=[...(state.admin.localizacoes_salvas||[]).map(v=>v.nome),...(state.admin.componentes||[]).map(v=>v.localizacao)];
+  const paintSuggestions=()=>{
+    const matches=locationSuggestions(loc.value,savedLocations);
+    suggestions.hidden=!matches.length;
+    suggestions.innerHTML=matches.map(value=>'<button type="button" class="location-suggestion">'+esc(value)+'</button>').join("");
+    Array.from(suggestions.querySelectorAll("button")).forEach(b=>b.onclick=()=>{loc.value=b.textContent;suggestions.hidden=true;});
+  };
+  loc.oninput=paintSuggestions;loc.onfocus=paintSuggestions;
+  loc.onkeydown=e=>{if(e.key==="Escape"&&!suggestions.hidden){e.stopPropagation();suggestions.hidden=true;}};
+  loc.onblur=()=>setTimeout(()=>{if(!suggestions.contains(document.activeElement))suggestions.hidden=true;},180);
+  const paintLocationPhoto=()=>{preview.hidden=!locationPhoto;const img=preview.querySelector("img");if(locationPhoto)img.src=locationPhoto;else img.removeAttribute("src");$("#i-location-add").textContent=locationPhoto?"Substituir foto do local":"Anexar foto do local (opcional)";};
+  $("#i-location-add").onclick=()=>{actions.hidden=!actions.hidden;};
+  $("#i-location-take").onclick=()=>$("#i-location-camera").click();
+  $("#i-location-choose").onclick=()=>$("#i-location-file").click();
+  $("#i-location-remove").onclick=()=>{locationPhoto="";paintLocationPhoto();};
+  const readLocationPhoto=async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    const save=$("#i-save");save.disabled=true;
+    try{locationPhoto=await shrinkImage(file);paintLocationPhoto();actions.hidden=true;}
+    catch(error){toast(error.message,true);}
+    finally{e.target.value="";save.disabled=false;}
+  };
+  $("#i-location-camera").onchange=readLocationPhoto;$("#i-location-file").onchange=readLocationPhoto;paintLocationPhoto();
   $("#i-unit").onchange=()=>{
     const other=$("#i-unit-other");
     other.hidden=$("#i-unit").value!=="__outro__";
@@ -331,7 +360,7 @@ function itemEditor(id){
   $("#item-form").onsubmit=async e=>{
     e.preventDefault();const submit=$("#i-save");submit.disabled=true;submit.textContent="Salvando…";
     const body={id:x?.id||null,responsavel:state.actor||"PETiane",categoria_id:Number($("#i-category").value),
-      nome:$("#i-name").value,localizacao:$("#i-location").value,modo_estoque:$("#i-stock-mode").value,
+      nome:$("#i-name").value,localizacao:$("#i-location").value,localizacao_foto:locationPhoto,modo_estoque:$("#i-stock-mode").value,
       ...($("#i-stock-mode").value==="disponibilidade"?{disponibilidade:$("#i-stock-status").value}:{}),identificacao:x?.identificacao||"",patrimonio:$("#i-patrimony").value,
       imagem:image,quantidade:Number($("#i-quantity").value),em_uso:Number($("#i-used").value),
       com_defeito:0,mostrar_quantidade:true,mostrar_em_uso:true,mostrar_defeito:false,
@@ -491,9 +520,32 @@ function saveDownload(name,contents){
   const blob=new Blob([contents],{type:"application/json;charset=utf-8"}),a=document.createElement("a"),url=URL.createObjectURL(blob);
   a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function materialLocationMarkup(location){
+function locationSuggestions(query,locations){
+  const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const q=normalize(query);if(!q)return [];
+  const unique=new Map();
+  for(const raw of locations){const value=String(raw||"").trim(),key=normalize(value);if(key&&!unique.has(key))unique.set(key,value);}
+  const words=q.split(" ");
+  return [...unique].filter(([key])=>key!==q&&(key.includes(q)||words.every(word=>key.includes(word))))
+    .sort(([a],[b])=>Number(!a.startsWith(q))-Number(!b.startsWith(q))||a.localeCompare(b,"pt-BR"))
+    .slice(0,6).map(([,value])=>value);
+}
+function openLocationAttachment(item,admin=false){
+  const renderPhoto=foto=>{
+    if(!foto||!/^data:image\/(webp|jpeg|png);base64,/.test(foto)){toast("Anexo indisponível.",true);return;}
+    openModal("Anexo da localização","",'<div class="location-photo-body"><img alt="Foto da localização do material" src="'+attr(foto)+'"></div>',{size:"wide location-photo-modal"});
+  };
+  if(admin){renderPhoto(item.localizacao_foto);return;}
+  const origin=$("#modal-root").firstElementChild;
+  api("/api/location-attachment?id="+Number(item.id)).then(data=>{if(origin===$("#modal-root").firstElementChild)renderPhoto(data.foto);}).catch(error=>toast(error.message,true));
+}
+function wireLocationAttachment(item,admin=false){
+  const button=$("#modal-root [data-location-attachment]");
+  if(button)button.onclick=()=>openLocationAttachment(item,admin);
+}
+function materialLocationMarkup(location,hasPhoto=false){
   const value=String(location||"").trim();
-  return '<div class="material-location"><span class="material-location-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg></span><div class="material-location-copy"><strong>Localização na sala</strong><p'+(!value?' class="material-location-empty"':'')+'>'+esc(value||"Localização não informada")+'</p></div></div>';
+  return '<div class="material-location"><span class="material-location-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg></span><div class="material-location-copy"><strong>Localização na sala</strong><p'+(!value?' class="material-location-empty"':'')+'>'+esc(value||"Localização não informada")+'</p>'+(hasPhoto?'<button type="button" class="location-attachment-link" data-location-attachment>Ver anexo</button>':"")+'</div></div>';
 }
 function openPhoto(id){
   const x=byId(id);
@@ -503,7 +555,8 @@ function openPhoto(id){
   const manual=/^data:image\//i.test(String(x.imagem||""));
   openModal(x.nome,manual?"Fotografia cadastrada do material.":"Ilustração de referência do componente.",
     '<div class="modal-main" style="text-align:center"><img class="photo-lightbox" alt="'+attr(x.nome)+'" src="'+attr(source)+'">'+
-    (state.identity?.tag==="petiano"&&!state.identity?.trocar_senha&&!state.identity?.precisa_criar_login?materialLocationMarkup(x.localizacao):"")+'</div>',{size:"wide"});
+    (state.identity?.tag==="petiano"&&!state.identity?.trocar_senha&&!state.identity?.precisa_criar_login?materialLocationMarkup(x.localizacao,!!x.tem_localizacao_foto):"")+'</div>',{size:"wide"});
+  wireLocationAttachment(x);
 }
 $("#search").oninput=e=>{state.query=e.target.value;render()};
 $("#category-filters").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;state.filter=b.dataset.category;render();});

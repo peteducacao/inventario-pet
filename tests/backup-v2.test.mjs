@@ -7,7 +7,7 @@ const db=new DatabaseSync(":memory:");db.exec("PRAGMA foreign_keys=ON");
 const files=["0001_base.sql","0002_avisos_email.sql","0003_dados_demonstracao.sql",
 "0004_usuarios_e_retiradas.sql","0005_proteger_reservas.sql","0006_login_senha.sql",
 "0007_inventario_oficial.sql","0008_notificacoes.sql","0009_filamentos.sql",
-"0010_historico_visibilidade.sql","0011_conciliar_experimentos.sql","0013_gmail_queue.sql","0014_email_usuarios.sql","0015_autorizacao_emprestimos.sql","0016_permissoes_por_perfil.sql","0020_central_vinculos.sql","0023_devolucoes_visitantes_pendentes.sql","0024_imagem_independente_vinculos.sql","0025_localizacao_e_modo_estoque.sql"];
+"0010_historico_visibilidade.sql","0011_conciliar_experimentos.sql","0013_gmail_queue.sql","0014_email_usuarios.sql","0015_autorizacao_emprestimos.sql","0016_permissoes_por_perfil.sql","0020_central_vinculos.sql","0023_devolucoes_visitantes_pendentes.sql","0024_imagem_independente_vinculos.sql","0025_localizacao_e_modo_estoque.sql","0026_anexos_localizacao.sql"];
 for(const file of files)db.exec(readFileSync("migrations/"+file,"utf8"));
 class P{
  constructor(sql){this.sql=sql;this.a=[];}
@@ -35,6 +35,8 @@ const one=db.prepare("SELECT id,quantidade,em_uso,import_key FROM componentes WH
 const cat=db.prepare("SELECT id FROM categorias WHERE nome='Eletrônica'").get();
 db.prepare("UPDATE componentes SET grupo_variacoes='Motores',visivel_visitante=0 WHERE id=?").run(one.id);
 const cover="data:image/png;base64,aGVsbG8=";
+db.prepare("UPDATE componentes SET localizacao=?,localizacao_foto=? WHERE id=?").run("Armário antigo",cover,one.id);
+db.prepare("UPDATE componentes SET localizacao=? WHERE id=?").run("Armário atual",one.id);
 db.prepare("INSERT OR IGNORE INTO grupos_variacoes(nome) VALUES('Motores')").run();
 db.prepare("UPDATE grupos_variacoes SET imagem=?,imagem_componente_id=NULL WHERE nome='Motores'").run(cover);
 const createdDefault=await request("/api/admin/variation-groups","POST",{acao:"criar",nome:"Grupo Padrão"},cookie);
@@ -68,6 +70,8 @@ const before=await request("/api/admin/backup","GET",null,cookie);
 assert.equal(before.code,200,JSON.stringify(before.data).slice(0,160));
 const saved=before.data;
 assert.equal(saved.formato,"inventario-pet-v2");
+assert.equal(saved.componentes.find(x=>x.id===one.id).localizacao_foto,cover);
+assert.ok(saved.localizacoes_salvas.some(v=>v.nome==="Armário antigo"));
 assert.ok(saved.historico.length>0);
 assert.equal(saved.categorias.find(x=>x.id===cat.id).visivel_visitante,0);
 assert.equal(saved.filamentos.find(x=>x.cor==="Turquesa").visivel_visitante,0);
@@ -89,6 +93,9 @@ const material=db.prepare("SELECT * FROM componentes WHERE id=?").get(one.id);
 assert.equal(material.quantidade,one.quantidade);
 assert.equal(material.em_uso,one.em_uso+1);
 assert.equal(material.grupo_variacoes,"Motores");
+assert.equal(material.localizacao,"Armário atual");
+assert.equal(material.localizacao_foto,cover);
+assert.ok(db.prepare("SELECT nome FROM localizacoes_salvas WHERE nome=?").get("Armário antigo"));
 assert.equal(db.prepare("SELECT imagem FROM grupos_variacoes WHERE nome='Motores'").get().imagem,cover,
   "A restauração deve manter a imagem independente do vínculo.");
 assert.equal(db.prepare("SELECT imagem FROM grupos_variacoes WHERE nome='Grupo Padrão'").get().imagem,"__PET_GROUP_DEFAULT__",

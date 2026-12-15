@@ -4,7 +4,7 @@ import {DatabaseSync} from "node:sqlite";
 import worker from "../src/index.js";
 const db=new DatabaseSync(":memory:");
 db.exec("PRAGMA foreign_keys=ON");
-for(const name of ["0001_base.sql","0002_avisos_email.sql","0003_dados_demonstracao.sql","0004_usuarios_e_retiradas.sql","0005_proteger_reservas.sql","0006_login_senha.sql","0007_inventario_oficial.sql","0008_notificacoes.sql","0009_filamentos.sql","0010_historico_visibilidade.sql","0013_gmail_queue.sql","0014_email_usuarios.sql","0015_autorizacao_emprestimos.sql","0016_permissoes_por_perfil.sql","0023_devolucoes_visitantes_pendentes.sql","0025_localizacao_e_modo_estoque.sql"]){
+for(const name of ["0001_base.sql","0002_avisos_email.sql","0003_dados_demonstracao.sql","0004_usuarios_e_retiradas.sql","0005_proteger_reservas.sql","0006_login_senha.sql","0007_inventario_oficial.sql","0008_notificacoes.sql","0009_filamentos.sql","0010_historico_visibilidade.sql","0013_gmail_queue.sql","0014_email_usuarios.sql","0015_autorizacao_emprestimos.sql","0016_permissoes_por_perfil.sql","0023_devolucoes_visitantes_pendentes.sql","0025_localizacao_e_modo_estoque.sql","0026_anexos_localizacao.sql"]){
   db.exec(readFileSync("migrations/"+name,"utf8"));
 }
 class Prepared{
@@ -200,7 +200,7 @@ assert.equal(safeEdit.status,200,"Editar a quantidade total sem prejudicar empr�
 assert.equal((await post("/api/my/return",{id:auditWithdraw.body.retirada_id,descartados:0},loginUser.cookie)).status,200,"Devolução deve continuar funcionando após edição segura.");
 assert.equal((await call("/api/admin/item?id="+auditItem.id,"DELETE",null,admin)).status,200);
 // Modalidade por disponibilidade e localização exclusiva de PETianes.
-const presencePayload={...auditPayload,nome:"Grampos teste",quantidade:0,em_uso:0,modo_estoque:"disponibilidade",disponibilidade:"disponivel",localizacao:"Armário 02 — Gaveta 01"};
+const presencePayload={...auditPayload,localizacao_foto:photo,nome:"Grampos teste",quantidade:0,em_uso:0,modo_estoque:"disponibilidade",disponibilidade:"disponivel",localizacao:"Armário 02 — Gaveta 01"};
 assert.equal((await postAdmin("/api/admin/item",presencePayload)).status,200);
 const presenceItem=db.prepare("SELECT * FROM componentes WHERE nome=?").get(presencePayload.nome);
 assert.equal(presenceItem.modo_estoque,"disponibilidade");
@@ -211,11 +211,26 @@ assert.equal(visitorPresence.modo_estoque,"disponibilidade");
 assert.equal(Object.hasOwn(visitorPresence,"localizacao"),false,"Localização é exclusiva de PETianes.");
 const memberPresence=(await call("/api/catalog","GET",null,loginUser.cookie)).body.componentes.find(x=>x.id===presenceItem.id);
 assert.equal(memberPresence.localizacao,presencePayload.localizacao);
+assert.equal(memberPresence.tem_localizacao_foto,1);
+assert.equal(Object.hasOwn(memberPresence,"localizacao_foto"),false);
+assert.equal(Object.hasOwn(visitorPresence,"tem_localizacao_foto"),false);
+const attachmentPath="/api/location-attachment?id="+presenceItem.id;
+assert.equal((await call(attachmentPath)).status,403);
+assert.equal((await call(attachmentPath,"GET",null,loginUser.cookie)).body.foto,photo);
+assert.equal((await postAdmin("/api/admin/item",{...presencePayload,id:presenceItem.id,localizacao_foto:"https://example.com/foto.png"})).status,400);
+assert.equal((await postAdmin("/api/admin/item",{...presencePayload,id:presenceItem.id,localizacao_foto:""})).status,200);
+assert.equal((await call(attachmentPath,"GET",null,loginUser.cookie)).status,404);
+assert.equal((await postAdmin("/api/admin/item",{...presencePayload,id:presenceItem.id})).status,200);
+const oldClient={...presencePayload,id:presenceItem.id};delete oldClient.localizacao_foto;
+assert.equal((await postAdmin("/api/admin/item",oldClient)).status,200);
+assert.equal((await call(attachmentPath,"GET",null,loginUser.cookie)).body.foto,photo);
+assert.ok((await call("/api/admin/state","GET",null,admin)).body.localizacoes_salvas.some(v=>v.nome===presencePayload.localizacao));
 assert.equal((await postAdmin("/api/admin/item",{...presencePayload,id:presenceItem.id,disponibilidade:"indisponivel"})).status,200);
 assert.equal(db.prepare("SELECT quantidade-em_uso AS saldo FROM componentes WHERE id=?").get(presenceItem.id).saldo,0);
 assert.equal((await postAdmin("/api/admin/item",{...presencePayload,id:presenceItem.id,modo_estoque:"quantidade",quantidade:8})).status,200);
 assert.equal(db.prepare("SELECT quantidade FROM componentes WHERE id=?").get(presenceItem.id).quantidade,8);
 assert.equal((await call("/api/admin/item?id="+presenceItem.id,"DELETE",null,admin)).status,200);
+assert.ok((await call("/api/admin/state","GET",null,admin)).body.localizacoes_salvas.some(v=>v.nome===presencePayload.localizacao),"Local permanece salvo mesmo após exclusão do material.");
 // Falhas internas não podem mostrar SQL, caminhos privados ou segredos ao visitante.
 const injectedDB={prepare(){throw new Error("SQLITE_ERROR: internals_should_never_leave_api");}};
 const unexpected=await worker.fetch(new Request("https://inventario-pet.pet-educacao.workers.dev/api/catalog"),{...env,DB:injectedDB});

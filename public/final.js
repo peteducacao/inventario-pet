@@ -217,15 +217,17 @@ function openVariantChoices(groupKey,startReservation=false){
   const title=variants[0].grupo_variacoes;
   const rows=variants.map(v=>{
     const quantity=Number(v.quantidade)||0,free=stock(v),used=Number(v.em_uso)||0;
-    return '<button type="button" class="variant-picker-option" data-pick-variant="'+v.id+'" data-pick-group="'+attr(group)+'"'+(free===0?' disabled aria-disabled="true"':'')+'>'+
+    return '<div class="location-variant-row"><button type="button" class="variant-picker-option" data-pick-variant="'+v.id+'" data-pick-group="'+attr(group)+'"'+(free===0?' disabled aria-disabled="true"':'')+'>'+
       '<span class="variant-picker-photo"><img src="'+attr(itemImage(v))+'" alt="" loading="lazy"></span>'+
       '<span class="variant-picker-details"><strong>'+esc(v.nome)+'</strong>'+
       '<small>'+(v.modo_estoque==="disponibilidade"?(free>0?"Disponível":"Indisponível"):(free===0?"Sem estoque":free+" "+(free===1?"disponível":"disponíveis"))+' · '+quantity+' no total · '+used+' em uso')+'</small>'+
       (!startReservation&&identityIsMember()?'<small>Localização na sala: '+esc(v.localizacao||"Não informada")+'</small>':"")+'</span>'+
-      '<span class="variant-picker-arrow" aria-hidden="true">›</span></button>';
+      '<span class="variant-picker-arrow" aria-hidden="true">›</span></button>'+
+      (!startReservation&&identityIsMember()&&v.tem_localizacao_foto?'<button type="button" class="location-attachment-link variant-location-link" data-variant-location="'+Number(v.id)+'">Ver anexo</button>':"")+'</div>';
   }).join("");
   openModal(title,"Escolha a variação. Cada modelo mantém seu próprio estoque e empréstimos.",
     '<div class="modal-main"><div class="variant-picker">'+rows+'</div></div>',{size:"wide"});
+  Array.from($("#modal-root").querySelectorAll("[data-variant-location]")).forEach(button=>button.onclick=()=>{const item=variants.find(v=>Number(v.id)===Number(button.dataset.variantLocation));if(item)openLocationAttachment(item);});
   $$("[data-pick-variant]",$("#modal-root")).forEach(button=>button.onclick=()=>{
     const selectedId=Number(button.dataset.pickVariant);
     UI.variantChoice[group]=selectedId;
