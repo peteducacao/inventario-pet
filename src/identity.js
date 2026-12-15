@@ -1,4 +1,5 @@
 import { queueNewLoanReminder, triggerRecoveryEmail } from "./mail-bridge.js";
+import {passwordSecurityMessage} from "./password-security.js";
 // Identidades independentes de nomes: ID publico + credencial privada em cookie HttpOnly.
 // O ID nao autentica. A tag PETiano so pode ser alterada pelo administrador.
 const HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
@@ -89,6 +90,19 @@ async function enqueueIdentityNotice(db,id,email,subject,message,type="aviso",re
   await db.prepare("INSERT INTO identity_mail_queue(usuario_id,tipo,recovery_hash,destinatario,assunto,mensagem,criado_em) VALUES(?,?,?,?,?,?,?)")
     .bind(id,type,recoveryHash,email,subject,message,now()).run();
 }
+function revokeRecovery(db,id){
+  return [
+    db.prepare("UPDATE identity_recovery_tokens SET usado_em=COALESCE(usado_em,?) WHERE usuario_id=? AND usado_em IS NULL").bind(now(),id),
+    db.prepare("UPDATE identity_mail_queue SET situacao='cancelado',mensagem='' WHERE usuario_id=? AND tipo='recuperacao' AND situacao IN ('pendente','processando','erro')").bind(id)
+  ];
+}
+async function passwordNotice(req,env,ctx,id,email,subject,action){
+  if(!validEmail(email))return;
+  try{
+    await enqueueIdentityNotice(env.DB,id,email,subject,passwordSecurityMessage(req,"Inventário PET",action,"https://inventario-pet.pet-educacao.workers.dev/"));
+    if(ctx?.waitUntil)ctx.waitUntil(triggerRecoveryEmail(env));
+  }catch(error){console.error("Falha ao enfileirar alerta de segurança.");}
+}
 async function requestPasswordRecovery(req,env,ctx){
   const payload=await bodyJson(req,3000),email=clean(payload.email,180).toLowerCase();
   // Não revelar se este endereço pertence a uma conta.
@@ -114,7 +128,7 @@ async function requestPasswordRecovery(req,env,ctx){
   return respond(RECOVERY_REPLY);
 }
 
-async function completePasswordRecovery(req,env){
+async function completePasswordRecovery(req,env,ctx){
   const payload=await bodyJson(req,12000),secret=String(payload.token||""),password=payload.nova_senha;
   if(!/^[A-F0-9]{64}$/.test(secret)||!validPassword(password))return error("Link inválido ou expirado.",400);
   if(!await rate(env.DB,req,"redefinir-senha",35,1))return error("Muitas tentativas. Tente mais tarde.",429);
@@ -131,7 +145,7 @@ async function completePasswordRecovery(req,env){
     env.DB.prepare("UPDATE identity_recovery_tokens SET usado_em=COALESCE(usado_em,?) WHERE usuario_id=?").bind(now(),token.usuario_id),
     env.DB.prepare("UPDATE identity_mail_queue SET situacao='cancelado',mensagem='' WHERE usuario_id=? AND tipo='recuperacao' AND situacao IN ('pendente','processando')").bind(token.usuario_id)
   ]);
-  if(validEmail(token.email))await enqueueIdentityNotice(env.DB,token.usuario_id,token.email,"Senha redefinida - Inventário PET","A senha da sua conta do Inventário PET Educação foi redefinida. Se não reconhece essa ação, procure imediatamente a equipe do PET.");
+  await passwordNotice(req,env,ctx,token.usuario_id,token.email,"Senha redefinida - Inventário PET","A senha da sua conta foi redefinida por meio de um link de recuperação.");
   return respond({ok:true,mensagem:"Senha redefinida. Entre com seu login e a nova senha."});
 }
 
@@ -199,7 +213,7 @@ async function upgradeLegacy(req,env){
   const updated=await env.DB.prepare("SELECT * FROM usuarios WHERE id=?").bind(user.id).first();
   return respond({ok:true,usuario:publicUser(updated)},200,{"set-cookie":session});
 }
-async function changePassword(req,env){
+async function changePassword(req,env,ctx){
   const u=await loggedIn(req,env.DB);
   if(!u)return error("Entre no seu perfil antes de alterar a senha.",401);
   if(!u.login)return error("Primeiro configure login e senha para o perfil antigo.",409);
@@ -210,10 +224,11 @@ async function changePassword(req,env){
   const {hash,salt}=await securityFields(newPassword);
   await env.DB.batch([
     env.DB.prepare("UPDATE usuarios SET password_hash=?,password_salt=?,password_iterations=?,must_change_password=0,atualizado_em=? WHERE id=?").bind(hash,salt,ITERATIONS,now(),u.id),
-    env.DB.prepare("DELETE FROM usuario_sessoes WHERE usuario_id=?").bind(u.id)
+    env.DB.prepare("DELETE FROM usuario_sessoes WHERE usuario_id=?").bind(u.id),
+    ...revokeRecovery(env.DB,u.id)
   ]);
   const session=await addSession(env.DB,u.id);
-  if(u.email)await enqueueIdentityNotice(env.DB,u.id,u.email,"Senha alterada - Inventário PET","A senha da sua conta do Inventário PET Educação foi alterada. Se não reconhece essa ação, procure imediatamente a equipe do PET.");
+  await passwordNotice(req,env,ctx,u.id,u.email,"Senha alterada - Inventário PET","A senha da sua conta foi alterada no perfil.");
   return respond({ok:true,usuario:{...publicUser(u),trocar_senha:false}},200,{"set-cookie":session});
 }
 async function updateEmail(req,env,user){
@@ -323,11 +338,11 @@ async function adminUpdate(req,env){
   return respond({ok:true});
 }
 // A senha temporaria so aparece na resposta do reset; os valores armazenados sao hash+sal.
-async function adminResetPassword(req,env){
+async function adminResetPassword(req,env,ctx){
   const b=await bodyJson(req,3000),id=clean(b.id,30).toUpperCase(),login=username(b.login);
   if(!/^PET-[0-9A-F]{12}$/.test(id))return error("ID inválido.");
   if(!validUsername(login))return error("Informe um login válido, de 4 a 24 caracteres.");
-  const user=await env.DB.prepare("SELECT id,public_id,nome,ativo,login FROM usuarios WHERE public_id=?").bind(id).first();
+  const user=await env.DB.prepare("SELECT id,public_id,nome,ativo,login,email FROM usuarios WHERE public_id=?").bind(id).first();
   if(!user)return error("Usuário não encontrado.",404);
   if(user.ativo!==1)return error("Usuário bloqueado.",409);
   const owner=await env.DB.prepare("SELECT id FROM usuarios WHERE login=? AND id!=?").bind(login,user.id).first();
@@ -337,10 +352,12 @@ async function adminResetPassword(req,env){
   try {
     await env.DB.batch([
       env.DB.prepare("UPDATE usuarios SET login=?,password_hash=?,password_salt=?,password_iterations=?,must_change_password=1,atualizado_em=? WHERE id=?").bind(login,hash,salt,ITERATIONS,now(),user.id),
-      env.DB.prepare("DELETE FROM usuario_sessoes WHERE usuario_id=?").bind(user.id)
+      env.DB.prepare("DELETE FROM usuario_sessoes WHERE usuario_id=?").bind(user.id),
+      ...revokeRecovery(env.DB,user.id)
     ]);
   }catch(e){if(maybeDuplicate(e))return error("Esse login já está em uso.",409);throw e;}
   await identityAudit(env.DB,"Redefiniu senha","usuario",user.id,user.nome+" · login "+login);
+  await passwordNotice(req,env,ctx,user.id,user.email,"Senha redefinida pela administração - Inventário PET","A administração redefiniu a senha da sua conta. A localização e o dispositivo abaixo correspondem à ação administrativa.");
   return respond({ok:true,id:user.public_id,nome:user.nome,login,senha_temporaria:temporary});
 }
 // Exclusão de conta: sem apagar o histórico de movimentações e sem afetar empréstimos ativos.
@@ -398,9 +415,9 @@ export async function identityAPI(req,env,adminAuth,ctx){
   if(path==="/api/identity/register"&&method==="POST")return register(req,env);
   if(path==="/api/identity/login"&&method==="POST")return loginUser(req,env);
   if(path==="/api/identity/upgrade"&&method==="POST")return upgradeLegacy(req,env);
-  if(path==="/api/identity/password"&&method==="POST")return changePassword(req,env);
+  if(path==="/api/identity/password"&&method==="POST")return changePassword(req,env,ctx);
   if(path==="/api/identity/recover"&&method==="POST")return requestPasswordRecovery(req,env,ctx);
-  if(path==="/api/identity/reset-by-email"&&method==="POST")return completePasswordRecovery(req,env);
+  if(path==="/api/identity/reset-by-email"&&method==="POST")return completePasswordRecovery(req,env,ctx);
   if(path==="/api/identity/email"&&method==="POST")return updateEmail(req,env,await loggedIn(req,db));
   if(path==="/api/identity/recovery-code")return error("Código antigo desativado. Utilize recuperação por e-mail.",410);
   if(path==="/api/identity/me"&&method==="GET"){
@@ -417,7 +434,7 @@ export async function identityAPI(req,env,adminAuth,ctx){
   if(path==="/api/admin/users/password" || path==="/api/admin/users/delete"){
     if(!await adminAuth())return error("Acesso administrativo necessário.",401);
     if(method!=="POST")return error("Método não permitido.",405);
-    return path.endsWith("/password")?adminResetPassword(req,env):adminDeleteUser(req,env);
+    return path.endsWith("/password")?adminResetPassword(req,env,ctx):adminDeleteUser(req,env);
   }
   if(path==="/api/admin/users"){
     if(!await adminAuth())return error("Acesso administrativo necessário.",401);

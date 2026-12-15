@@ -268,7 +268,7 @@ export async function mailBridgeAPI(req,env){
     const onlyRecovery=new URL(req.url).searchParams.get("tipo")==="recuperacao";
     const deadline=new Date(Date.now()-15*60000).toISOString();
     // Recuperações e avisos da conta compartilham o Apps Script, sem se misturar às cobranças.
-    const accountCandidates=await rows(db,"SELECT id,usuario_id,tipo,recovery_hash,destinatario,assunto,mensagem FROM identity_mail_queue WHERE (situacao='pendente' OR (situacao='processando' AND processado_em<?)) "+(onlyRecovery?"AND tipo='recuperacao' ":"")+"ORDER BY id ASC LIMIT 20",[deadline]);
+    const accountCandidates=await rows(db,"SELECT id,usuario_id,tipo,recovery_hash,destinatario,assunto,mensagem FROM identity_mail_queue WHERE (situacao='pendente' OR (situacao='processando' AND processado_em<?)) "+(onlyRecovery?"AND (tipo='recuperacao' OR (tipo='aviso' AND assunto LIKE 'Senha %')) ":"")+"ORDER BY id ASC LIMIT 20",[deadline]);
     for(const item of accountCandidates){
       if(item.tipo==="recuperacao"){
         const valid=await db.prepare("SELECT 1 AS n FROM identity_recovery_tokens WHERE hash=? AND usuario_id=? AND usado_em IS NULL AND expira_em>?").bind(item.recovery_hash,item.usuario_id,iso()).first();

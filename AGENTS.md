@@ -57,3 +57,5 @@
 - Gmail: evento e permissões → fila → Apps Script → ACK → e-mail enviado some dos pendentes, sem apagar registro.
 - Reservas: limpeza automática só das concluídas; reset total protegido contra empréstimos ativos e com backup.
 - Login Admin protegido na navegação direta; Ajuda no menu autenticado do painel Admin (sem atalhos no catálogo ou barra externa). A URL da documentação permanece acessível diretamente para publicação/visualização; ocultar o atalho não é controle de acesso.
+
+- Segurança da conta: toda alteração/redefinição de senha revoga tokens de recuperação existentes, encerra sessões anteriores e prepara aviso transacional independente das preferências de cobrança; incluir hora de Brasília e localização/dispositivo aproximados, sem GPS, senha ou token no aviso.

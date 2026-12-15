@@ -162,6 +162,14 @@ const prepare=await adminCall("/api/admin/mail/prepare",{});
 assert.equal(prepare.status,200,"O Admin deve poder preparar lembretes manualmente.");
 const onlyRecovery=await(await call("/api/mail/next?tipo=recuperacao")).json();
 assert.equal(onlyRecovery.item,null,"O acionamento imediato da recuperação não deve disparar cobranças.");
+const securityUser=sqlite.prepare("SELECT id FROM usuarios LIMIT 1").get();
+if(securityUser){
+  const securityId=Number(sqlite.prepare("INSERT INTO identity_mail_queue(usuario_id,tipo,destinatario,assunto,mensagem,criado_em) VALUES(?,'aviso',?,?,?,?)").run(securityUser.id,"seguranca@example.com","Senha alterada - Inventário PET","Aviso de segurança",new Date().toISOString()).lastInsertRowid);
+  const immediate=await(await call("/api/mail/next?tipo=recuperacao")).json();
+  assert.equal(immediate.item.id,"conta-"+securityId);
+  assert.equal(immediate.item.body,"Aviso de segurança");
+  sqlite.prepare("DELETE FROM identity_mail_queue WHERE id=?").run(securityId);
+}
 assert.equal(await triggerRecoveryEmail(env),false,"Sem Web App configurado mantém a fila de recuperação normal.");
 const realFetch=globalThis.fetch;
 let triggered=false;
