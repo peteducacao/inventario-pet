@@ -1,0 +1,23 @@
+name: Encerrar preparação temporária
+on:
+  push:
+    branches: ['maintenance/localizacoes-20261215']
+    paths: ['.github/workflows/location-cleanup.yml']
+permissions:
+  contents: read
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Remover somente tabela temporária criada na preparação
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUD_PET || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 23d809e1e820e30b3f95c24ea771f579
+        run: |
+          npx --yes wrangler@4 d1 execute DB --remote --command "DROP TABLE IF EXISTS pet_location_transport_20261215"
+          npx --yes wrangler@4 d1 execute DB --remote --command "SELECT count(*) AS temporarias FROM sqlite_master WHERE name='pet_location_transport_20261215'"
