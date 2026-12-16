@@ -1,0 +1,41 @@
+name: Backup pontual D1 criptografado
+on:
+  push:
+    branches: ['backup/inventario-20261215-2128']
+    paths: ['.github/workflows/backup-pontual.yml']
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exportar e criptografar sem revelar dados
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUD_PET || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 23d809e1e820e30b3f95c24ea771f579
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          if ! npx --yes wrangler@4 d1 export DB --remote --output "$work/backup.sql" >"$work/export.log" 2>&1; then
+            echo 'Falha na exportação D1; detalhes privados omitidos.'
+            exit 1
+          fi
+          test -s "$work/backup.sql"
+          grep -q 'CREATE TABLE' "$work/backup.sql"
+          gzip -c "$work/backup.sql" > "$work/backup.sql.gz"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$work/backup.sql.gz" -out "$RUNNER_TEMP/inventario-pet.sql.gz.cms" -outform DER .github/backup-public.pem
+          test -s "$RUNNER_TEMP/inventario-pet.sql.gz.cms"
+          echo 'Exportação SQL completa criptografada. Nenhuma alteração em produção.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventario-pet-backup-criptografado
+          path: ${{ runner.temp }}/inventario-pet.sql.gz.cms
+          retention-days: 1
+          if-no-files-found: error
