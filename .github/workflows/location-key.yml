@@ -1,0 +1,37 @@
+name: Preparar atualização privada de localizações
+on:
+  push:
+    branches: ['maintenance/localizacoes-20261215']
+    paths: ['.github/workflows/location-key.yml']
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Criar chave temporária de transporte
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUD_PET || secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          openssl req -x509 -newkey rsa:3072 -nodes -days 1 -subj '/CN=PET localizacoes pontual' -keyout "$work/key.pem" -out "$work/cert.pem" 2>/dev/null
+          python3 - "$work" <<'PY'
+          import os,sys,json,urllib.request
+          from pathlib import Path
+          w=Path(sys.argv[1])
+          url='https://api.cloudflare.com/client/v4/accounts/23d809e1e820e30b3f95c24ea771f579/d1/database/af1f45ca-16eb-457c-98b1-7841ef777570/query'
+          def query(sql,params=[]):
+              try:
+                  req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+                  with urllib.request.urlopen(req,timeout=30) as response: result=json.load(response)
+                  if not result.get('success'): raise ValueError()
+              except Exception: raise SystemExit('Falha na preparação privada; detalhes omitidos.')
+          query('CREATE TABLE IF NOT EXISTS pet_location_transport_20261215 (id INTEGER PRIMARY KEY CHECK(id=1), private_key TEXT NOT NULL)')
+          query('INSERT INTO pet_location_transport_20261215(id,private_key) VALUES(1,?)',(w/'key.pem').read_text().__class__ and [(w/'key.pem').read_text()])
+          print('CERTIFICADO PUBLICO:')
+          print((w/'cert.pem').read_text())
+          PY
